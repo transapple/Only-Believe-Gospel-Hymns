@@ -567,6 +567,11 @@
 .song-item-snippet{font-size:calc(calc(12 * var(--u)) / var(--fs));color:var(--ink-soft);margin-top:calc(3 * var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .song-item-en{font-size:calc(calc(13 * var(--u)) / var(--fs));font-weight:700;color:var(--blue);margin-top:calc(2 * var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .song-key{flex-shrink:0;font-size:calc(calc(11.5 * var(--u)) / var(--fs));font-weight:800;color:var(--blue);background:var(--gold-soft);padding:calc(4 * var(--u)) calc(9 * var(--u));border-radius:calc(8 * var(--u));}
+.act-item{align-items:flex-start}
+.act-ic{flex:none;width:calc(40 * var(--u));height:calc(40 * var(--u));border-radius:calc(12 * var(--u));display:grid;place-items:center}
+.act-ic svg{width:calc(23 * var(--u));height:calc(23 * var(--u))}
+.act-text{font-size:calc(calc(16 * var(--u)) / var(--fs));font-weight:800;color:var(--ink);line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.act-date{font-size:calc(calc(12.5 * var(--u)) / var(--fs));color:var(--ink-soft);font-weight:500;margin-top:calc(3 * var(--u))}
 .hymns-empty{text-align:center;color:var(--ink-soft);font-size:calc(calc(13 * var(--u)) / var(--fs));padding:calc(40 * var(--u)) calc(20 * var(--u));}
 
 /* Song detail screen */
@@ -1689,9 +1694,11 @@ window.OBGH_DB = (function(){
     if(m) return { id, type:"update", updateId:m[1], text:String(text).replace(m[0], "").trim(), ts };
     return { id, type, text, ts };
   }
-  async function fetchNotifications(){
-    const { data, error } = await sb.from("notifications").select("*").order("ts", { ascending:false }).limit(30);
-    if(error){ console.error("OBGH_DB.fetchNotifications", error); return []; }
+  async function fetchNotifications(profileId){
+    // The server returns only what this person should get: messages for everyone, plus any sent to
+    // their verified / non-verified group or to them by name. Other people's targeted messages never come back.
+    const { data, error } = await sb.rpc("my_notifications", { p_profile: profileId || null });
+    if(error){ console.error("OBGH_DB.fetchNotifications", error); return null; }
     return (data||[]).map(r=>({ ...srvNotif("srv_"+r.id, r.type, r.text, new Date(r.ts).getTime()), read:false }));
   }
   async function isRestricted({ phone, name, device }){
@@ -2854,12 +2861,35 @@ document.addEventListener("DOMContentLoaded", () => {
   // Realtime subscription for anything sent after this page loaded (pops up
   // the moment it arrives). No demo data, no interval polling.
   const seenNotifIds = new Set();
-  async function loadInitialNotifications(){
-    const serverNotifs = await window.OBGH_DB.fetchNotifications();
-    serverNotifs.forEach(n=>{ seenNotifIds.add(n.id); });
-    notifications = serverNotifs;
-    renderNotifBadge();
+  function currentNotifProfile(){ try{ return (window.OBGH_myProfileId && window.OBGH_myProfileId()) || null; }catch(e){ return null; } }
+  // Loads what THIS person is meant to receive. Messages sent to a group (verified / non-verified) or to
+  // named people are not broadcast live, so this also runs now and then to pick them up.
+  let syncingNotifs = false, resyncNotifs = false;
+  async function syncServerNotifs(popup){
+    if(!navigator.onLine) return;
+    if(syncingNotifs){ resyncNotifs = true; return; }
+    syncingNotifs = true;
+    try{
+      const list = await window.OBGH_DB.fetchNotifications(currentNotifProfile());
+      if(list){
+        const ids = new Set(list.map(n=>n.id));
+        // drop server messages this person is no longer meant to see (e.g. after logging out)
+        notifications = notifications.filter(n=>!String(n.id).startsWith("srv_") || ids.has(n.id));
+        list.slice().reverse().forEach(n=>{
+          const have = notifications.some(x=>x.id===n.id);
+          const fresh = !seenNotifIds.has(n.id);
+          seenNotifIds.add(n.id);
+          if(have) return;
+          addNotification(n, popup && fresh);
+        });
+        notifications.sort((a,b)=>b.ts-a.ts); notifications = notifications.slice(0,40);
+        renderNotifBadge();
+      }
+    }catch(e){}
+    syncingNotifs = false;
+    if(resyncNotifs){ resyncNotifs = false; syncServerNotifs(false); }
   }
+  async function loadInitialNotifications(){ await syncServerNotifs(false); }
   NOTIF_ICONS["update-reply"] = NOTIF_ICONS.comment;
   NOTIF_ICONS["update"] = NOTIF_ICONS.system;
   // The admin's replies to this device's comments on Updates arrive as notifications.
@@ -2881,6 +2911,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }catch(e){}
   }
   loadInitialNotifications().then(loadReplyNotifications);
+  window.OBGH_syncNotifications = ()=>syncServerNotifs(false);
+  window.addEventListener("online", ()=>syncServerNotifs(true));
+  document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) syncServerNotifs(true); });
+  setInterval(()=>{ if(!document.hidden) syncServerNotifs(true); }, 45000);
+  // When the person signs in, signs out or switches account: reload what they receive and
+  // link this phone's push alerts to them (so "verified" and "chosen users" messages reach the right phone).
+  let lastNotifProfile;
+  setInterval(()=>{
+    const pid = currentNotifProfile();
+    if(pid === lastNotifProfile) return;
+    lastNotifProfile = pid;
+    syncServerNotifs(false);
+    try{ window.OBGH_refreshPush && window.OBGH_refreshPush(); }catch(e){}
+  }, 3000);
   window.addEventListener("online", loadReplyNotifications);
   window.OBGH_DB.sb.channel("my_update_replies")
     .on("postgres_changes", { event:"UPDATE", schema:"public", table:"update_comments", filter:"device_id=eq."+window.OBGH_DB.deviceId() }, payload=>{
@@ -3714,15 +3758,59 @@ document.addEventListener("DOMContentLoaded", () => {
   const activityMenuBtn = document.getElementById("activityMenuBtn");
   let activityRefreshTimer = null;
 
+  // Icon + colour for each kind of activity (hymn, favourite, wall, believers, WhatsApp, share, update, notes, or a plain tab).
+  const ACT_SVG = {
+    hymn:'<path d="M10 16.5V8.5l6-1.5v8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="16.6" r="1.8" fill="currentColor"/><circle cx="14.6" cy="15.1" r="1.8" fill="currentColor"/>',
+    fav:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/>',
+    unfav:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>',
+    wall:'<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>',
+    write:'<path d="M4 20h4L19 9l-4-4L4 16z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" stroke="currentColor" stroke-width="1.7"/>',
+    people:'<circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="17" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16.5 13.7c2.7 0 4.5 1.8 4.5 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    whatsapp:'<path d="M4 20l1.3-4.2A8 8 0 1 1 8.4 18.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M9 9c.2 2.6 2.4 4.8 5 5l1.2-1.2-1.8-1-.8.8c-.9-.4-1.6-1.1-2-2l.8-.8-1-1.8z" fill="currentColor"/>',
+    share:'<circle cx="6" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M8.2 11l6.6-3.8M8.2 13l6.6 3.8" stroke="currentColor" stroke-width="1.8"/>',
+    refresh:'<path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="20.5 4.5 20.5 10.5 14.5 10.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    note:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 4v13" stroke="currentColor" stroke-width="1.8"/>',
+    tab:'<rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor"/><rect x="13" y="4" width="7" height="7" rx="2" fill="currentColor" opacity=".55"/><rect x="4" y="13" width="7" height="7" rx="2" fill="currentColor" opacity=".55"/><rect x="13" y="13" width="7" height="7" rx="2" fill="currentColor"/>'
+  };
+  const ACT_COLOR = {
+    hymn:["#7B3FE4","rgba(123,63,228,.13)"], fav:["#E5484D","rgba(229,72,77,.13)"], unfav:["#8A8FA6","rgba(138,143,166,.18)"],
+    wall:["#1E3FAE","rgba(30,63,174,.12)"], write:["#E8590C","rgba(232,89,12,.13)"], people:["#2EA44F","rgba(46,164,79,.14)"],
+    whatsapp:["#1FA855","rgba(37,211,102,.16)"], share:["#1E63E9","rgba(30,99,233,.12)"], refresh:["#1E3FAE","rgba(30,63,174,.12)"],
+    note:["#B7791F","rgba(183,121,31,.15)"], tab:["#1E3FAE","rgba(30,63,174,.12)"]
+  };
+  function actKind(a){
+    const t = String(a.text || "").toLowerCase();
+    switch(a.type){
+      case "song": return /^added .*favorites/.test(t) ? "fav" : /^removed .*favorites/.test(t) ? "unfav" : "hymn";
+      case "testimony-wall": return "wall";
+      case "share-testimony": return "write";
+      case "find-believers": return "people";
+      case "whatsapp": return "whatsapp";
+    }
+    if(/whatsapp/.test(t)) return "whatsapp";
+    if(/share/.test(t)) return "share";
+    if(/updat|refresh/.test(t)) return "refresh";
+    if(/favorite/.test(t)) return "fav";
+    if(/note/.test(t)) return "note";
+    if(/hymn|song/.test(t)) return "hymn";
+    if(/believer|communit/.test(t)) return "people";
+    if(/testimon/.test(t)) return "wall";
+    return "tab";
+  }
+  function actEsc(x){ return String(x == null ? "" : x).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
   function renderActivityList(){
     const items = getActivities();
-    activityListEl.innerHTML = items.length ? items.map((a, i) => `
-      <button class="song-item" type="button" data-activity-index="${i}">
+    activityListEl.innerHTML = items.length ? items.map((a, i) => {
+      const k = actKind(a), c = ACT_COLOR[k];
+      return `
+      <button class="song-item act-item" type="button" data-activity-index="${i}">
+        <span class="act-ic" style="color:${c[0]};background:${c[1]}"><svg viewBox="0 0 24 24" aria-hidden="true">${ACT_SVG[k]}</svg></span>
         <span class="song-item-main">
-          <span class="song-item-title">${a.text}</span>
+          <span class="act-text">${actEsc(a.text)}</span>
+          <span class="act-date">${actEsc(timeAgo(a.ts))}</span>
         </span>
-        <span class="song-key" style="background:transparent;color:var(--ink-soft);font-weight:500;">${timeAgo(a.ts)}</span>
-      </button>`).join("") : `<div class="hymns-empty">Nothing yet — actions you take in the app will show up here (your last 30).</div>`;
+      </button>`;
+    }).join("") : `<div class="hymns-empty">Nothing yet — actions you take in the app will show up here (your last 30).</div>`;
   }
   // Tapping a Recent Activity row jumps back to whatever it refers to:
   // a hymn (view/favorite/note), Testimony Wall / Share a Testimony / Find Believers,
@@ -4803,6 +4891,19 @@ document.addEventListener("DOMContentLoaded", () => {
 .bc-head-main{flex:1;min-width:0}.bc-title{font-size:calc(calc(18 * var(--u)) / var(--fs));font-weight:850;color:var(--blue-2)}.bc-sub{font-size:calc(calc(11.5 * var(--u)) / var(--fs));color:var(--ink-soft);margin-top:calc(2 * var(--u))}
 .bc-body{flex:1;overflow:auto;padding:calc(12 * var(--u)) calc(12 * var(--u)) calc(92 * var(--u));-webkit-overflow-scrolling:touch}
 .bc-body::-webkit-scrollbar{display:none}
+.bc-header.tw-head{flex-direction:column;align-items:stretch;gap:calc(6 * var(--u));padding-bottom:calc(4 * var(--u));background:linear-gradient(135deg,#DCE5FF 0%,#E9DFFF 55%,#FBE3F1 100%);border-bottom:calc(1 * var(--u)) solid rgba(30,63,174,.16);box-shadow:0 calc(3 * var(--u)) calc(10 * var(--u)) rgba(30,63,174,.12);position:relative;z-index:2}
+.tw-head-top{display:flex;align-items:center;gap:calc(8 * var(--u))}
+.tw-head .bc-back,.tw-head .bc-iconbtn{width:calc(36 * var(--u));height:calc(36 * var(--u));background:rgba(255,255,255,.8)}
+.tw-head .fbc-input{display:flex;align-items:center;gap:calc(8 * var(--u));min-width:0;overflow:hidden;white-space:nowrap;background:rgba(255,255,255,.88);border-color:rgba(30,63,174,.2);color:var(--ink-soft);padding:calc(5 * var(--u)) calc(12 * var(--u)) calc(5 * var(--u)) calc(5 * var(--u));font-size:calc(calc(13.5 * var(--u)) / var(--fs))}
+.tw-head .fbc-input>span:last-child{overflow:hidden;text-overflow:ellipsis}
+.tw-head .fbc-av .bc-avatar{width:calc(30 * var(--u));height:calc(30 * var(--u));font-size:calc(calc(12 * var(--u)) / var(--fs));overflow:hidden}
+.tw-head .fbc-av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.tw-head .fbc-actions{margin-top:0;border-top:calc(1 * var(--u)) solid rgba(30,63,174,.16);padding-top:calc(2 * var(--u))}
+.tw-head .fbc-actions button{color:#1B2F7A;padding:calc(7 * var(--u)) calc(4 * var(--u))}
+body[data-app-theme="dark"] .bc-header.tw-head{background:linear-gradient(135deg,#1B2552,#2A2060 60%,#3A1F4E);border-bottom-color:rgba(255,255,255,.12)}
+body[data-app-theme="dark"] .tw-head .bc-back,body[data-app-theme="dark"] .tw-head .bc-iconbtn,body[data-app-theme="dark"] .tw-head .fbc-input{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18)}
+body[data-app-theme="dark"] .tw-head .fbc-actions{border-top-color:rgba(255,255,255,.14)}
+body[data-app-theme="dark"] .tw-head .fbc-actions button{color:var(--ink)}
 .bc-tabs{display:flex;gap:calc(14 * var(--u));overflow:auto;padding:calc(2 * var(--u)) 0 calc(10 * var(--u))}.bc-tabs::-webkit-scrollbar{display:none}
 .bc-tab{border:calc(1 * var(--u)) solid var(--line);background:var(--card);border-radius:calc(999 * var(--u));padding:calc(8 * var(--u)) calc(13 * var(--u));font:700 calc(calc(12 * var(--u)) / var(--fs)) inherit;color:var(--ink-soft);white-space:nowrap}
 .bc-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -4992,11 +5093,11 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
 </section>
 
 <section class="bc-screen" id="testimonyScreen" aria-hidden="true">
-  <header class="bc-header">
-    <button class="bc-back" id="twBack" type="button">‹</button>
-    <div class="bc-head-main"><div class="bc-title">Testimony Wall</div><div class="bc-sub">A spiritual-only community feed</div></div>
-    <button class="bc-iconbtn" id="twRefresh" type="button" aria-label="Refresh testimonies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.51-6.02"/><polyline points="20.5 4.5 20.5 10.5 14.5 10.5"/></svg></button>
-    <button class="bc-iconbtn" id="twRules" type="button">ⓘ</button>
+  <header class="bc-header tw-head">
+   <div class="tw-head-top">
+    <button class="fbc-input" type="button" data-compose="text"><span class="fbc-av" id="twAv"></span><span>What has God done for you?</span></button>
+   </div>
+   <div class="fbc-actions"><button type="button" data-compose="photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="#2EA44F"/><circle cx="9" cy="10" r="2" fill="#fff"/><path d="M4 18l5-5 3 3 3-4 5 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>Photo</button><button type="button" data-compose="song"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#7B3FE4"/><path d="M10 16.5V8.5l6-1.5v8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="16.6" r="1.8" fill="#fff"/><circle cx="14.6" cy="15.1" r="1.8" fill="#fff"/></svg>Song</button><button type="button" data-compose="verse"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#E8590C"/><path d="M6.5 8.2c2-.8 4-.6 5.5.6v7.6c-1.5-1.2-3.5-1.4-5.5-.6zM17.5 8.2c-2-.8-4-.6-5.5.6v7.6c1.5-1.2 3.5-1.4 5.5-.6z" fill="#fff"/></svg>Scripture</button></div>
   </header>
   <div class="bc-body" id="twBody"></div>
 </section>
@@ -5055,6 +5156,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   function isRealId(id){ return typeof id==="string" && UUID_RE.test(id); }
   function sbProfileId(believerId){ return (typeof believerId==="string" && believerId.indexOf("sb:")===0) ? believerId.slice(3) : null; }
   function myProfileId(){ return db.account && db.account.connectProfileId || null; }
+  window.OBGH_myProfileId = myProfileId;
   // Self-heal: if the account was saved locally but its connect_profiles row
   // never made it to Supabase (e.g. the upsert failed when the account was
   // created), posting would otherwise skip Supabase forever because
@@ -5802,8 +5904,8 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   }
   function renderWall(){
     const me=db.account;
+    const twAv=$("twAv"); if(twAv) twAv.innerHTML=meAvatarHTML();
     twBody.innerHTML=`
-      <div class="fbc"><div class="fbc-row"><span class="fbc-av">${meAvatarHTML()}</span><button class="fbc-input" type="button" data-compose="text">What has God done for you?</button></div><div class="fbc-actions"><button type="button" data-compose="photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="#2EA44F"/><circle cx="9" cy="10" r="2" fill="#fff"/><path d="M4 18l5-5 3 3 3-4 5 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>Photo</button><button type="button" data-compose="song"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#7B3FE4"/><path d="M10 16.5V8.5l6-1.5v8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="16.6" r="1.8" fill="#fff"/><circle cx="14.6" cy="15.1" r="1.8" fill="#fff"/></svg>Song</button><button type="button" data-compose="verse"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#E8590C"/><path d="M6.5 8.2c2-.8 4-.6 5.5.6v7.6c-1.5-1.2-3.5-1.4-5.5-.6zM17.5 8.2c-2-.8-4-.6-5.5.6v7.6c1.5-1.2 3.5-1.4 5.5-.6z" fill="#fff"/></svg>Scripture</button></div></div>
       ${wallFeed().map(p=>{
         const b=believer(p.authorId)||{name:"Believer",username:"believer"};
         const hasImage=!!p.image;
@@ -6926,11 +7028,8 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   function closeModal(){modalBg.classList.remove("open");modal.innerHTML="";currentCommentsPostId=null;closeCommentActionSheet()}
   modalBg.addEventListener("click",e=>{if(e.target===modalBg)closeModal()});
   $("bcBack").onclick=()=>{closeScreens()};
-  $("twBack").onclick=()=>{closeScreens()};
   $("chatBack").onclick=()=>{stopChatSync();openScreen(believerScreen);renderBelievers()};
   $("bcAccountBtn").onclick=()=>openAccountSettings();
-  $("twRules").onclick=()=>toast("Testimony Wall is for testimonies, Scripture, prayer, worship and Christian encouragement only.");
-  twRefreshBtn.onclick=()=>{ if(!requireOnline())return; loadLivePosts(); };
 
   function openBelievers(){if(!requireOnline())return;if(!db.account){openAuth(null,"believers");return}db.currentTab="chats";openScreen(believerScreen);renderBelievers();loadAllBelievers();history.pushState({ obghScreen: "believers" }, "", location.href);}
   function openWall(){if(!requireOnline())return;openScreen(testimonyScreen);renderWall();loadLivePosts();startWallPolling();history.pushState({ obghScreen: "believers" }, "", location.href);}
@@ -7044,6 +7143,8 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   },true);
 
   // Also expose simple hooks for future navigation buttons.
+  { const twHead=document.querySelector("#testimonyScreen .tw-head");
+    if(twHead) twHead.addEventListener("click",e=>{ const cpz=e.target.closest("[data-compose]"); if(cpz) openTestimonyComposer(null,cpz.dataset.compose==="text"?"":cpz.dataset.compose); }); }
   window.OBGHBelievers={open:openBelievers,openWall,openTestimonyComposer,openAccount,openChat};
 
   // Offline sync hook: pulls testimonies, believers and every chat message from the server and
@@ -7233,10 +7334,11 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     var sub=await reg.pushManager.getSubscription();
     if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key(VAPID)});
     var j=sub.toJSON(),k=j.keys||{}, sb=window.OBGH_DB&&window.OBGH_DB.sb; if(!sb) return;
-    await sb.rpc("register_push",{p_endpoint:j.endpoint,p_p256dh:k.p256dh,p_auth:k.auth,p_device:dev()});
+    await sb.rpc("register_push",{p_endpoint:j.endpoint,p_p256dh:k.p256dh,p_auth:k.auth,p_device:dev(),p_profile:(window.OBGH_myProfileId&&window.OBGH_myProfileId())||null});
   }
   function register(){ if(!("serviceWorker" in navigator)) return; navigator.serviceWorker.ready.then(function(reg){ return save(reg); }).catch(function(){ setTimeout(register,15000); }); }
   window.OBGH_setupPush=function(reg){ if(supported()&&Notification.permission==="granted") save(reg).catch(function(){}); };
+  window.OBGH_refreshPush=function(){ if(supported()&&Notification.permission==="granted") register(); };
   function supported(){ return ("Notification" in window)&&("PushManager" in window)&&("serviceWorker" in navigator); }
   function state(){ return !supported()?"unsupported":Notification.permission; }
 
@@ -7452,6 +7554,9 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   var FEAT={hymns:"Hymns reader",believers_connect:"Believers Connect",testimony_wall:"Testimony Wall",chat:"Chat",updates:"Updates"};
   var fdate=function(t){ if(!t) return ""; var d=new Date(t); return isNaN(d)?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); };
   var stripMark=function(t){ return String(t||"").replace(/\s*⟦u:[^⟧]+⟧/,"").trim(); };
+  var AUD=[["all","Everyone"],["admin","Admin panel only"],["verified","Verified users"],["unverified","Non-verified users"],["users","Chosen users"]];
+  var AUD_SHORT={all:"Everyone",admin:"Admin panel",verified:"Verified",unverified:"Not verified",users:"Choose users"};
+  var audWho=function(r){ var a=r.audience||"all",n=(r.target_ids||[]).length; if(a==="users") return r.audience_label||(n+" chosen user"+(n===1?"":"s")); for(var i=0;i<AUD.length;i++) if(AUD[i][0]===a) return AUD[i][1]; return "Everyone"; };
   function snippetOf(t){ var ls=String(t||"").split(/\r?\n/); for(var i=0;i<ls.length;i++){ var s=ls[i].trim(); if(s&&!/^(verse|chorus|refrain|bridge|stanza)\b[\s\d.:]*$/i.test(s)) return s; } return null; }
 
   /* ---------- database helpers ---------- */
@@ -7544,8 +7649,8 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       setA("reports",d.map(function(r){ return {id:r.id,kind:r.kind||"report",reason:r.reason||"-",by:r.reported_by||"-",against:r.from_user||"",about:r.post_text||"",status:r.status||"open",at:fdate(r.ts)}; }));
     },
     notes:async function(){
-      var d=await rows(sbc().from("notifications").select("id,type,text,ts").order("ts",{ascending:false}).limit(100));
-      setA("notes",d.map(function(r){ return {id:r.id,text:stripMark(r.text),at:fdate(r.ts)}; }));
+      var d=(await rpc("admin_notifications",{p_key:adminKey}))||[];
+      setA("notes",d.map(function(r){ return {id:r.id,text:stripMark(r.text),at:fdate(r.ts),aud:r.audience||"all",who:audWho(r)}; }));
     }
   };
   async function reload(keys){ for(var i=0;i<(keys||[]).length;i++) await RL[keys[i]](); }
@@ -7620,7 +7725,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
           if(x){ fail(await sbc().from("updates").update({title:v.title.trim(),text:v.text.trim(),image_url:img}).eq("id",x.id)); return "Update saved"; }
           var num=D.updates.reduce(function(n,u){ return Math.max(n,u.num||0); },0)+1;
           var r=fail(await sbc().from("updates").insert({num:num,title:v.title.trim(),text:v.text.trim(),image_url:img}).select("id").single());
-          if(v.notify==="Yes"&&r.data){ try{ fail(await sbc().from("notifications").insert({type:"update",text:"New update: "+v.title.trim()+" ⟦u:"+r.data.id+"⟧"})); }catch(e){ return "Update posted (notification failed)"; } return "Update posted and sent to the app"; }
+          if(v.notify==="Yes"&&r.data){ try{ await rpc("admin_send_notification",{p_key:adminKey,p_type:"update",p_text:"New update: "+v.title.trim()+" ⟦u:"+r.data.id+"⟧",p_audience:"all",p_targets:null,p_label:"Everyone"}); }catch(e){ return "Update posted (notification failed)"; } return "Update posted and sent to the app"; }
           return "Update posted"; }},
       actions:function(x){ return [{l:"Edit",edit:1},{l:"Delete update",c:"danger",ask:"Delete this update with its comments, likes and views?",run:async function(x){ fail(await sbc().from("updates").delete().eq("id",x.id)); return "Update deleted"; }}]; }},
      {k:"ucom",l:"Comments",items:D.ucom,r:["updates","ucom"],
@@ -7666,19 +7771,24 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
         if(x.status==="open") a.push({l:"Mark reviewed",run:async function(x){ fail(await sbc().from("reports").update({status:"reviewed"}).eq("id",x.id)); return "Marked reviewed"; }});
         a.push({l:"Delete report",c:"danger",ask:"Delete this report?",run:async function(x){ fail(await sbc().from("reports").delete().eq("id",x.id)); return "Report deleted"; }}); return a; }},
    ]},
-   {k:"notify",name:"Notify",title:"Send Notification",desc:"Send a message to every user's device",stats:function(){ var T=D.totals||{}; return [["Sent",D.notes.length],["Alerts on",T.notify_devices==null?"-":T.notify_devices],["Devices",T.devices_total==null?"-":T.devices_total]]; },tabs:[
+   {k:"notify",name:"Notify",title:"Send Notification",desc:"Send to everyone, the admin panel, verified or non-verified users, or chosen people",stats:function(){ var T=D.totals||{}; return [["Sent",D.notes.length],["Alerts on",T.notify_devices==null?"-":T.notify_devices],["Devices",T.devices_total==null?"-":T.devices_total]]; },tabs:[
      {k:"notes",l:"Sent",items:D.notes,r:["notes","totals"],
       form:{l:"Notification",fields:[{k:"text",l:"e.g. New hymns added this week!",area:1}],send:1,
-        check:function(v){ return v.text.trim()?"":"Write a message first"; },
-        save:async function(v){ fail(await sbc().from("notifications").insert({type:"system",text:v.text.trim()})); return "Sent to all users"; }},
-      card:function(x){ return {t:x.text,s:x.at,av:"N"}; },
-      detail:function(x){ return [["Message",esc(x.text)],["Sent",x.at]]; },
-      actions:function(){ return [{l:"Delete",c:"danger",ask:"Delete this notification?",run:async function(x){ fail(await sbc().from("notifications").delete().eq("id",x.id)); return "Deleted"; }}]; }}]},
+        check:function(v){ if(!v.text.trim()) return "Write a message first"; if(v.aud==="users"&&!(v.pick||[]).length) return "Choose at least one user"; return ""; },
+        save:async function(v){
+          var A=v.aud||"all",lab,names=[];
+          if(A==="users"){ names=(v.pick||[]).map(function(id){ var m=D.members.filter(function(x){ return x.id===id; })[0]; return m?(m.name||("@"+m.username)):"User"; }); lab=names.length<=2?names.join(" and "):names.length+" chosen users"; }
+          else lab=audWho({audience:A});
+          await rpc("admin_send_notification",{p_key:adminKey,p_type:"system",p_text:v.text.trim(),p_audience:A,p_targets:A==="users"?v.pick:null,p_label:lab});
+          return A==="admin"?"Saved to the admin panel only":A==="all"?"Sent to all users":"Sent to "+lab; }},
+      card:function(x){ return {t:x.text,s:x.who+" · "+x.at,av:"N"}; },
+      detail:function(x){ return [["Message",esc(x.text)],["Sent to",esc(x.who)],["Sent",x.at]]; },
+      actions:function(){ return [{l:"Delete",c:"danger",ask:"Delete this notification?",run:async function(x){ await rpc("admin_delete_notification",{p_key:adminKey,p_id:x.id}); return "Deleted"; }}]; }}]},
    {k:"activity",name:"Activity",title:"Usage & Activity",desc:"How the app is being used",custom:1}
   ];
 
   /* ---------- UI ---------- */
-  var st={sec:"home",tab:0,q:"",f:"All",days:30,lim:60,loading:false};
+  var st={sec:"home",tab:0,q:"",f:"All",days:30,lim:60,loading:false,aud:"all",pick:[],pq:"",noteText:""};
   var locked=false,busy=false;
   var css=document.createElement("style");
   css.textContent="#adminScreen{position:fixed;inset:0;z-index:9999;background:var(--paper,#f3f4f9);color:var(--ink,#101828);display:none;flex-direction:column;font:15px/1.4 system-ui,sans-serif}#adminScreen.open{display:flex}"+
@@ -7694,7 +7804,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   ".ad-kv{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid rgba(120,120,140,.2)}.ad-kv span:first-child{width:90px;opacity:.65;flex-shrink:0}.ad-pre{white-space:pre-wrap;margin:0;font:inherit}.ad-bars{display:flex;align-items:flex-end;gap:3px;height:110px;margin:8px 0}.ad-bars i{flex:1;background:#1E3FAE;border-radius:3px 3px 0 0;min-height:3px}"+
   ".ad-toast{position:absolute;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#101828;color:#fff;padding:11px 18px;border-radius:999px;font-weight:700;display:none;max-width:90%}";
   css.textContent+=".ad-pill.ok{background:#dcfce7;color:#166534}.ad-card:disabled{opacity:.6}"+
-  ".ad-av{overflow:hidden}.ad-av.round{border-radius:50%}.ad-av img{width:100%;height:100%;object-fit:cover;display:block}.ad-nb{display:inline-block;width:1em;height:1em;vertical-align:-.15em;margin-left:.3em;flex:none}"+
+  ".ad-row>.ad-av{flex:none}.ad-av{overflow:hidden;flex:none}.ad-av.pic,.ad-av.round{width:54px;height:54px;font-size:18px}.ad-av.round{border-radius:50%}.ad-av img{width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;display:block}.ad-nb{display:inline-block;width:1em;height:1em;vertical-align:-.15em;margin-left:.3em;flex:none}"+
   ".ad-th{width:100%;max-height:230px;object-fit:cover;border-radius:12px;display:block;cursor:zoom-in;background:rgba(120,120,140,.15)}.ad-kv>span:last-child{flex:1;min-width:0;word-break:break-word}"+
   ".ad-hero{display:flex;align-items:center;gap:12px;margin-bottom:6px}.ad-hero h3{margin:0;flex:1;min-width:0}.ad-hero .ad-av{width:60px;height:60px;font-size:20px}"+
   ".ad-lb{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center}.ad-lb.on{display:flex}.ad-lb img{max-width:100%;max-height:100%;object-fit:contain;touch-action:pinch-zoom}.ad-lb .ad-ib{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px}"+
@@ -7753,16 +7863,39 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     h+='<div class="ad-card"><b>Most used features</b>'+(feats.length?feats.map(function(f){ var p=Math.round(f.n/tot*100); return '<div style="margin-top:10px"><div class="ad-row"><div>'+esc(FEAT[f.feature]||f.feature)+'</div><span>'+p+'%</span></div><div style="height:7px;border-radius:4px;background:rgba(120,120,140,.2)"><div style="height:7px;border-radius:4px;background:#1E3FAE;width:'+p+'%"></div></div></div>'; }).join(""):'<div class="ad-sub">No activity yet</div>')+'</div>';
     return h;
   }
+  function keepNote(){ var n=$("adNote"); if(n) st.noteText=n.value; }
+  function sendLabel(){
+    var A=st.aud||"all",n=(st.pick||[]).length;
+    return A==="all"?"Send to everyone":A==="admin"?"Save to admin panel only":A==="verified"?"Send to verified users":A==="unverified"?"Send to non-verified users":(n?"Send to "+n+" user"+(n===1?"":"s"):"Send to chosen users");
+  }
+  function notifBox(){
+    var A=st.aud||"all",pk=st.pick||[],T=D.totals||{},devs=T.notify_devices!=null?T.notify_devices:null;
+    var h='<div class="ad-card"><b>Send a notification</b><div class="ad-lbl">Send to</div><div class="ad-chips" style="padding:4px 0 8px;flex-wrap:wrap">'+AUD.map(function(a){ return '<button class="ad-chip '+(A===a[0]?"on":"")+'" data-aud="'+a[0]+'">'+AUD_SHORT[a[0]]+'</button>'; }).join("")+'</div>';
+    if(A==="users"){
+      var q=(st.pq||"").toLowerCase();
+      var m=D.members.filter(function(x){ return !q||(x.name+" "+x.username).toLowerCase().indexOf(q)>-1; }).slice(0,40);
+      h+='<div class="ad-lbl" id="adPickN">'+(pk.length?pk.length+" selected":"Pick one or more people")+'</div><input class="ad-in" type="search" id="adPq" placeholder="Search name or @username" value="'+esc(st.pq||"")+'" style="margin-bottom:6px">';
+      h+='<div style="max-height:230px;overflow-y:auto;border-radius:11px;border:1px solid rgba(120,120,140,.3);margin-bottom:10px">'+(m.length?m.map(function(x){ var on=pk.indexOf(x.id)>-1; return '<button type="button" class="ad-row" data-pk="'+esc(x.id)+'" style="width:100%;border:0;background:'+(on?"rgba(30,63,174,.12)":"transparent")+';color:inherit;text-align:left;padding:9px 11px;font:inherit"><div>'+nameH(x.name,x.verified,x.badge)+'<div class="ad-sub">@'+esc(x.username)+'</div></div><span style="font-weight:800;color:#1E3FAE">'+(on?"&#10003;":"")+'</span></button>'; }).join(""):'<div class="ad-empty">No one found</div>')+'</div>';
+    }
+    var HELP={
+      all:'Every user sees it in their notifications. It pops up live for people using the app now'+(devs!=null?', and is pushed to the '+devs+' phone'+(devs===1?'':'s')+' that turned alerts on (even when the app is closed)':', and is pushed to phones that turned alerts on')+'.',
+      admin:'Only kept in the Sent list here. No user sees it and no phone is alerted.',
+      verified:'Only people whose account has the verified mark. It appears in their notifications and is pushed to their phone.',
+      unverified:'Everyone without the verified mark, including people who have not made a Believers Connect account.',
+      users:'Only the people you pick. They get it when they are signed in to Believers Connect on their phone, because that is how the app knows which phone is theirs.'};
+    h+='<textarea class="ad-in" id="adNote" rows="4" placeholder="e.g. New hymns added this week!">'+esc(st.noteText||"")+'</textarea><button class="ad-btn" id="adSendBtn" data-do="send">'+sendLabel()+'</button><div class="ad-sub">'+HELP[A]+'</div></div>';
+    return h;
+  }
   function list(){
     var s=curSec(),t=s.tabs[st.tab],h=stats(s);
     if(t.filter) h+='<div class="ad-chips" style="padding:0 0 8px">'+["All"].concat(t.filter.vals).map(function(v){ return '<button class="ad-chip '+(st.f===v?"on":"")+'" data-f="'+v+'">'+v+'</button>'; }).join("")+'</div>';
-    if(t.form&&t.form.send){ h+='<div class="ad-card"><b>Send to all users</b><textarea class="ad-in" id="adNote" rows="4" placeholder="e.g. New hymns added this week!"></textarea><button class="ad-btn" data-do="send">Send to everyone</button><div class="ad-sub">Every user sees it in their notifications. It pops up live for people using the app now'+(D.totals&&D.totals.notify_devices!=null?', and is pushed to the '+D.totals.notify_devices+' phone'+(D.totals.notify_devices===1?'':'s')+' that turned alerts on (even when the app is closed)':', and is pushed to phones that turned alerts on')+'.</div></div>'; }
+    if(t.form&&t.form.send){ h+=notifBox(); }
     else if(t.form) h+='<button class="ad-btn" data-do="add">+ '+(t.form.l==="Song"?"Add song":"Post "+t.form.l.toLowerCase())+'</button>';
     if(t.extra) h+=t.extra();
     if(t.items.length>3||t.filter) h+='<input class="ad-in" type="search" id="adQ" placeholder="Search" value="'+esc(st.q)+'">';
     var q=st.q.toLowerCase(),rws=t.items.filter(function(x){ if(t.filter&&st.f!=="All"&&x[t.filter.k]!==st.f) return false; return !q||JSON.stringify(x).toLowerCase().indexOf(q)>-1; });
     var shown=rws.slice(0,st.lim);
-    h+=shown.length?shown.map(function(x){ var c=t.card(x); var rd=c.round?" round":""; return '<button class="ad-card" data-i="'+t.items.indexOf(x)+'"><div class="ad-row">'+(c.pic?'<div class="ad-av'+rd+'"><img src="'+esc(c.pic)+'" alt="" loading="lazy" onerror="this.remove()"></div>':(c.ini||c.av?'<div class="ad-av'+rd+'">'+esc(c.ini||c.av)+'</div>':''))+'<div><b>'+(c.th||esc(c.t))+'</b><div class="ad-sub">'+esc(c.s||"")+'</div></div>'+(c.p||"")+'</div></button>'; }).join(""):'<div class="ad-empty">Nothing here yet</div>';
+    h+=shown.length?shown.map(function(x){ var c=t.card(x); var rd=c.round?" round":""; return '<button class="ad-card" data-i="'+t.items.indexOf(x)+'"><div class="ad-row">'+(c.pic?'<div class="ad-av pic'+rd+'"><img src="'+esc(c.pic)+'" alt="" loading="lazy" onerror="this.remove()"></div>':(c.ini||c.av?'<div class="ad-av'+rd+'">'+esc(c.ini||c.av)+'</div>':''))+'<div><b>'+(c.th||esc(c.t))+'</b><div class="ad-sub">'+esc(c.s||"")+'</div></div>'+(c.p||"")+'</div></button>'; }).join(""):'<div class="ad-empty">Nothing here yet</div>';
     if(rws.length>shown.length) h+='<button class="ad-btn ghost" data-do="more">Show more ('+(rws.length-shown.length)+' left)</button>';
     return h;
   }
@@ -7773,6 +7906,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     if(st.loading&&!D.loaded){ b.innerHTML='<div class="ad-empty">Loading&hellip;</div>'; return; }
     b.innerHTML=!s?home():s.custom?activity():list();
     var q=$("adQ"); if(q) q.oninput=function(e){ st.q=e.target.value; st.lim=60; var p=e.target.selectionStart; draw(); var n=$("adQ"); n.focus(); try{ n.setSelectionRange(p,p); }catch(x){} };
+    var pq=$("adPq"); if(pq) pq.oninput=function(e){ keepNote(); st.pq=e.target.value; var p=e.target.selectionStart; draw(); var n=$("adPq"); n.focus(); try{ n.setSelectionRange(p,p); }catch(x){} };
   }
   async function openForm(t,x){
     var f=t.form;
@@ -7865,8 +7999,17 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   }
 
   scr.addEventListener("click",async function(e){
-    var el=e.target.closest("[data-s],[data-t],[data-f],[data-d],[data-i],[data-do]"); if(!el||el.closest("#adSheet")||locked) return;
+    var el=e.target.closest("[data-s],[data-t],[data-f],[data-d],[data-i],[data-do],[data-aud],[data-pk]"); if(!el||el.closest("#adSheet")||locked) return;
     var s=curSec();
+    if(el.dataset.aud){ keepNote(); st.aud=el.dataset.aud; draw(); return; }
+    if(el.dataset.pk){
+      var ix=st.pick.indexOf(el.dataset.pk); if(ix>-1) st.pick.splice(ix,1); else st.pick.push(el.dataset.pk);
+      var on=st.pick.indexOf(el.dataset.pk)>-1;
+      el.style.background=on?"rgba(30,63,174,.12)":"transparent"; el.lastElementChild.innerHTML=on?"&#10003;":"";
+      var pn=$("adPickN"); if(pn) pn.textContent=st.pick.length?st.pick.length+" selected":"Pick one or more people";
+      var sb2=$("adSendBtn"); if(sb2) sb2.textContent=sendLabel();
+      return;
+    }
     if(el.dataset.s){ st.sec=el.dataset.s; st.tab=0; st.q=""; st.f="All"; st.lim=60; draw(); $("adBody").scrollTop=0; }
     else if(el.dataset.t){ st.tab=+el.dataset.t; st.q=""; st.f="All"; st.lim=60; draw(); }
     else if(el.dataset.f){ st.f=el.dataset.f; st.lim=60; draw(); }
@@ -7876,9 +8019,9 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     else if(el.dataset.do==="more"){ st.lim+=60; draw(); }
     else if(el.dataset.do==="refresh"){ D.usage={}; loadAll(); }
     else if(el.dataset.do==="send"){
-      var t2=s.tabs[st.tab],v=$("adNote").value; var bad=t2.form.check({text:v}); if(bad){ toast(bad); return; }
+      var t2=s.tabs[st.tab],v=$("adNote").value; st.noteText=v; var pv={text:v,aud:st.aud||"all",pick:(st.pick||[]).slice()}; var bad=t2.form.check(pv); if(bad){ toast(bad); return; }
       if(busy) return; busy=true;
-      try{ var msg=await t2.form.save({text:v}); await reload(t2.r); toast(msg); draw(); }
+      try{ var msg=await t2.form.save(pv); st.noteText=""; st.pick=[]; st.pq=""; await reload(t2.r); toast(msg); draw(); }
       catch(er){ toast(errText(er)); }
       busy=false;
     }

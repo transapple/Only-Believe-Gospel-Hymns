@@ -4953,6 +4953,16 @@ body[data-app-theme="dark"] .tw-tag-bible{color:var(--ink)}
 .tw-tag-ic svg{width:calc(14 * var(--u));height:calc(14 * var(--u))}
 .tw-tag b{font-size:calc(calc(12 * var(--u)) / var(--fs))}
 
+/* ===== v: bigger centered composer avatar, smaller tags ===== */
+.tw-card.tw-compose{align-items:center}
+.tw-compose .tw-me{width:calc(52 * var(--u));height:calc(52 * var(--u));margin-top:0;align-self:center}
+.tw-tags{gap:calc(6 * var(--u));margin-top:calc(6 * var(--u))}
+.tw-tag{padding:calc(2 * var(--u)) calc(6 * var(--u)) calc(2 * var(--u)) calc(3 * var(--u));gap:calc(5 * var(--u));border-radius:calc(8 * var(--u))}
+.tw-tag-ic{width:calc(17 * var(--u));height:calc(17 * var(--u));border-radius:calc(5 * var(--u))}
+.tw-tag-ic svg{width:calc(11 * var(--u));height:calc(11 * var(--u))}
+.tw-tag b{font-size:calc(calc(10.5 * var(--u)) / var(--fs))}
+.tw-tags .tw-tag{max-width:calc(50% - calc(3 * var(--u)))}
+
 .bc-tabs{display:flex;gap:calc(14 * var(--u));overflow:auto;padding:calc(2 * var(--u)) 0 calc(10 * var(--u))}.bc-tabs::-webkit-scrollbar{display:none}
 .bc-tab{border:calc(1 * var(--u)) solid var(--line);background:var(--card);border-radius:calc(999 * var(--u));padding:calc(8 * var(--u)) calc(13 * var(--u));font:700 calc(calc(12 * var(--u)) / var(--fs)) inherit;color:var(--ink-soft);white-space:nowrap}
 .bc-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}

@@ -7387,9 +7387,9 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
 /* ---- Admin console. Connected to Supabase (same project as the app). ---- */
 (function(){
   "use strict";
-  var ADMIN_USERNAMES = ["tfgadmin"]; /* <-- admin username(s), lowercase, no @ */
+  var ADMIN_USERNAMES = ["david","onlybelieve"]; /* <-- admin username(s), lowercase, no @ */
   var KEY = "OBGH_believers_connect_v1";
-  function me(){ try{ var a=(JSON.parse(localStorage.getItem(KEY))||{}).account; return a&&a.username?String(a.username).toLowerCase():""; }catch(e){ return ""; } }
+  function me(){ try{ var a=(JSON.parse(localStorage.getItem(KEY))||{}).account; return a&&a.username?String(a.username).trim().replace(/^@/,"").toLowerCase():""; }catch(e){ return ""; } }
   function isAdmin(){ return ADMIN_USERNAMES.indexOf(me())>-1; }
   var esc=function(t){ return String(t==null?"":t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); };
   var $=function(id){ return document.getElementById(id); };

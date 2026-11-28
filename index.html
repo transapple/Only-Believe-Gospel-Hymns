@@ -806,6 +806,20 @@
 .cp-chip-t{flex:1;min-width:0;display:flex;flex-direction:column}
 .cp-chip-t b{font-size:calc(calc(14 * var(--u)) / var(--fs));color:var(--ink)}.cp-chip-t span{font-size:calc(calc(12.5 * var(--u)) / var(--fs));color:var(--ink-soft)}
 .cp-chip button{border:0;width:calc(30 * var(--u));height:calc(30 * var(--u));border-radius:50%;background:rgba(120,120,140,.18);color:var(--ink-soft)}
+
+/* ===== song tag: choose whole song / verses / chorus ===== */
+.cp-sub{font-size:calc(calc(12 * var(--u)) / var(--fs));color:var(--ink-soft);font-weight:700;margin:calc(8 * var(--u)) 0 calc(4 * var(--u))}
+.cp-parts{display:flex;flex-wrap:wrap;align-items:center;gap:calc(7 * var(--u));margin-top:calc(6 * var(--u))}
+.cp-pl{flex:none;width:calc(40 * var(--u));font-size:calc(calc(12 * var(--u)) / var(--fs));font-weight:800;color:var(--ink-soft)}
+.cp-part{min-width:calc(40 * var(--u));height:calc(36 * var(--u));padding:0 calc(12 * var(--u));border-radius:calc(11 * var(--u));border:calc(1.5 * var(--u)) solid var(--line);background:var(--paper);color:var(--ink);font:800 calc(calc(14 * var(--u)) / var(--fs)) inherit}
+.cp-part.wide{padding:0 calc(16 * var(--u))}
+.cp-part.on{background:#7B3FE4;border-color:#7B3FE4;color:#fff}
+.cp-prev{margin-top:calc(10 * var(--u));max-height:calc(170 * var(--u));overflow-y:auto}
+.cp-prev-blk{background:rgba(123,63,228,.07);border-radius:calc(11 * var(--u));padding:calc(8 * var(--u)) calc(10 * var(--u));margin-bottom:calc(6 * var(--u))}
+.cp-prev-l,.tw-sp-l{font-size:calc(calc(11 * var(--u)) / var(--fs));font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#6B35C9;margin-bottom:calc(3 * var(--u))}
+.cp-prev-t{font-size:calc(calc(13 * var(--u)) / var(--fs));line-height:1.5;color:var(--ink);white-space:pre-wrap}
+.tw-sp-which{display:inline-block;background:rgba(123,63,228,.12);color:#6B35C9;font-weight:800;font-size:calc(calc(12 * var(--u)) / var(--fs));border-radius:calc(999 * var(--u));padding:calc(3 * var(--u)) calc(10 * var(--u));margin-bottom:calc(10 * var(--u))}
+.tw-sp-blk{background:rgba(123,63,228,.07);border-radius:calc(12 * var(--u));padding:calc(10 * var(--u)) calc(12 * var(--u));margin-bottom:calc(8 * var(--u))}
 .cp-photo{position:relative;margin:calc(8 * var(--u)) 0}
 .cp-photo img{width:100%;max-height:calc(230 * var(--u));object-fit:cover;border-radius:calc(14 * var(--u));display:block}
 .cp-photo-x{position:absolute;top:calc(8 * var(--u));right:calc(8 * var(--u));width:calc(30 * var(--u));height:calc(30 * var(--u));border:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff}
@@ -3341,6 +3355,31 @@ document.addEventListener("DOMContentLoaded", () => {
     const song = window.OBGH_findSong(lang, num); if(!song) return [];
     return String(song.lyrics || "").split("\n").map(x => x.trim()).filter(x => x && !/^(verse|chorus|refrain|bridge|stanza)\b[\s\d.:]*$/i.test(x));
   };
+  // Splits a hymn into postable parts, in song order: Verse 1, Verse 2 ... and Chorus.
+  // Each part: { key:"v1"|"c"|"c2", kind:"verse"|"chorus", n:<verse number>, label, body }.
+  // A chorus that repeats word for word counts once.
+  window.OBGH_songParts = (lang, num) => {
+    const song = window.OBGH_findSong(lang, num); if(!song) return [];
+    const out = [], seenChorus = [];
+    let v = 0;
+    String(song.lyrics || "").split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).forEach(block => {
+      const lines = block.split("\n"), first = (lines[0] || "").trim();
+      const isChorus = /^(chorus|refrain)\b/i.test(first), isVerse = /^verse\b/i.test(first);
+      const body = (isChorus || isVerse) ? lines.slice(1).join("\n").trim() : block;
+      if(!body) return;
+      if(isChorus){
+        const k = norm(body);
+        if(seenChorus.includes(k)) return;
+        seenChorus.push(k);
+        const n = seenChorus.length;
+        out.push({ key: n === 1 ? "c" : "c" + n, kind: "chorus", n, label: n === 1 ? "Chorus" : "Chorus " + n, body });
+      }else{
+        v++;
+        out.push({ key: "v" + v, kind: "verse", n: v, label: "Verse " + v, body });
+      }
+    });
+    return out;
+  };
   window.OBGH_openSongRef = (ref) => {
     const song = ref && window.OBGH_findSong(ref.lang, ref.num);
     if(!song){ showToast("That hymn is not available yet"); return; }
@@ -4963,6 +5002,14 @@ body[data-app-theme="dark"] .tw-tag-bible{color:var(--ink)}
 .tw-tag b{font-size:calc(calc(10.5 * var(--u)) / var(--fs))}
 .tw-tags .tw-tag{max-width:calc(50% - calc(3 * var(--u)))}
 
+/* ===== tags: tighter padding, content centered ===== */
+.tw-tags{justify-content:center;align-items:center}
+.tw-tag{justify-content:center;text-align:center;padding:calc(1 * var(--u)) calc(5 * var(--u));gap:calc(5 * var(--u))}
+.tw-tag b{flex:0 1 auto;text-align:center}
+.tw-tag-ic{width:calc(16 * var(--u));height:calc(16 * var(--u))}
+.tw-tag-ic svg{width:calc(10.5 * var(--u));height:calc(10.5 * var(--u))}
+.tw-tags .tw-tag:only-child,.tw-tags .tw-tag-hymn:only-child{margin-left:0;margin-right:0;max-width:calc(50% - calc(3 * var(--u)))}
+
 .bc-tabs{display:flex;gap:calc(14 * var(--u));overflow:auto;padding:calc(2 * var(--u)) 0 calc(10 * var(--u))}.bc-tabs::-webkit-scrollbar{display:none}
 .bc-tab{border:calc(1 * var(--u)) solid var(--line);background:var(--card);border-radius:calc(999 * var(--u));padding:calc(8 * var(--u)) calc(13 * var(--u));font:700 calc(calc(12 * var(--u)) / var(--fs)) inherit;color:var(--ink-soft);white-space:nowrap}
 .bc-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -5974,6 +6021,23 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     return `<button class="tw-tag tw-tag-hymn" type="button" data-songref="${esc(p.id)}"><span class="tw-tag-ic">${TAG_NOTE}</span><b>${esc(r.num+" · "+short)}</b></button>`;
   }
   function tagsRowHTML(p){ const v=verseTagHTML(p), g=songRefHTML(p); return (v||g)?`<div class="tw-tags">${v}${g}</div>`:""; }
+  function openSongParts(p){
+    const r=p&&p.songRef; if(!r)return;
+    const sg=window.OBGH_findSong&&window.OBGH_findSong(r.lang,r.num);
+    const all=(window.OBGH_songParts&&window.OBGH_songParts(r.lang,r.num))||[];
+    const picked=all.filter(x=>(r.parts||[]).includes(x.key));
+    if(!sg||!picked.length){ if(window.OBGH_openSongRef)window.OBGH_openSongRef({lang:r.lang,num:r.num,line:r.line||""}); return; }
+    const b=believer(p.authorId)||{name:"Believer",username:"believer"};
+    const lang=window.OBGH_langLabel?window.OBGH_langLabel(r.lang):"";
+    modal.innerHTML=`<h3>Hymn ${esc(r.num)} &middot; ${esc(sg.title)}</h3><div class="bc-meta" style="margin-bottom:calc(8 * var(--u))">${esc(lang)} &bull; shared by @${esc(b.username)}</div>
+      <div class="tw-sp-which">${esc(picked.map(x=>x.label).join(" & "))}</div>
+      ${picked.map(x=>`<div class="tw-sp-blk"><div class="tw-sp-l">${esc(x.label)}</div><div class="tw-full-text">${esc(x.body)}</div></div>`).join("")}
+      <div class="bc-modal-actions"><button class="bc-cancel" id="mCancel">Close</button><button class="bc-save" id="mOpenHymn" type="button">Open full hymn</button></div>`;
+    modalBg.classList.add("open");
+    history.pushState({ obghScreen: "modal" }, "", location.href);
+    $("mCancel").onclick=closeModal;
+    $("mOpenHymn").onclick=()=>{ closeModal(); if(window.OBGH_openSongRef)window.OBGH_openSongRef({lang:r.lang,num:r.num}); };
+  }
   function openFullVerse(postId){
     const p=(db.posts||[]).find(x=>x.id===postId); if(!p||!p.verse)return;
     const b=believer(p.authorId)||{name:"Believer",username:"believer"};
@@ -6220,7 +6284,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       <textarea id="pText" class="cp-text" rows="4" placeholder="What has God done for you, ${esc(meFirst)}?">${editing?esc(existingPost.text):""}</textarea>
       <div class="cp-panel" id="pVersePanel" ${editing&&existingPost.verse?"":"hidden"}><label class="cp-lbl">Scripture reference</label><input id="pVerse" class="cp-in" placeholder="For example Psalm 103:3" value="${editing?esc(existingPost.verse||""):""}"></div>
       <div class="cp-panel" id="pSongPanel" hidden>
-        <div id="pSongPick"><label class="cp-lbl">Song reference</label><input id="pSongQ" class="cp-in" type="search" autocomplete="off" placeholder="Hymn number, title or words from the hymn"><div id="pSongRes" class="cp-res"></div></div>
+        <div id="pSongPick"><label class="cp-lbl">Song reference</label><input id="pSongQ" class="cp-in" type="search" autocomplete="off" placeholder="Hymn number (or title)"><div id="pSongRes" class="cp-res"></div></div>
         <div id="pSongSel" hidden></div>
       </div>
       <div class="cp-photo" id="pPhotoWrap" ${postImageData?"":"hidden"}><img id="pImagePreview" alt="Selected photo" src="${postImageData?esc(postImageData):""}"><button class="cp-photo-x" id="pPhotoClear" type="button" aria-label="Remove photo">&#10005;</button></div>
@@ -6246,42 +6310,61 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
         $("pImageName").textContent="Photo selected";
       });
     });
-    /* ---- song reference picker ---- */
-    let songHits=[], shownLines=[];
+    /* ---- song reference picker: 1) type the hymn number  2) choose what to post ---- */
+    let songHits=[];
+    const MAX_PARTS=2;
     const lbl=c=>window.OBGH_langLabel?window.OBGH_langLabel(c):c;
+    const partsOf=()=>songRef&&window.OBGH_songParts?window.OBGH_songParts(songRef.lang,songRef.num):[];
     const renderSongRes=()=>{
       const res=$("pSongRes"); if(!res)return; const q=$("pSongQ").value.trim();
-      if(!q){ res.innerHTML='<div class="cp-hint">Type a hymn number, a title, or words from the hymn.</div>'; songHits=[]; return; }
-      songHits=window.OBGH_searchSongs?window.OBGH_searchSongs(q,10):[];
-      res.innerHTML=songHits.length?songHits.map((h,i)=>`<button type="button" class="cp-sres" data-i="${i}"><span class="cp-sn">${esc(h.song.num)}</span><span class="cp-st"><b>${esc(h.song.title)}</b><i>${esc(lbl(h.song.langCode))}${h.line?" &middot; "+esc(h.line):""}</i></span></button>`).join(""):'<div class="cp-hint">No hymn found.</div>';
+      if(!q){ res.innerHTML='<div class="cp-hint">Type the hymn number, then tap the hymn.</div>'; songHits=[]; return; }
+      const numOnly=/^\d+$/.test(q);
+      songHits=window.OBGH_searchSongs?window.OBGH_searchSongs(q,30):[];
+      if(numOnly) songHits=songHits.filter(h=>Number(h.song.num)===Number(q));
+      songHits=songHits.slice(0,12);
+      res.innerHTML=songHits.length?songHits.map((h,i)=>`<button type="button" class="cp-sres" data-i="${i}"><span class="cp-sn">${esc(h.song.num)}</span><span class="cp-st"><b>${esc(h.song.title)}</b><i>${esc(lbl(h.song.langCode))}</i></span></button>`).join(""):'<div class="cp-hint">No hymn found.</div>';
     };
-    const drawLines=()=>{
-      const box=$("pSongLines"), li=$("pSongLine"); if(!box||!li||!songRef)return;
-      const all=(window.OBGH_songLines&&window.OBGH_songLines(songRef.lang,songRef.num))||[];
-      const q=li.value.trim().toLowerCase();
-      shownLines=q?all.filter(l=>l.toLowerCase().includes(q)).slice(0,30):all.slice(0,60);
-      if(shownLines.length===1&&shownLines[0].toLowerCase()===q)shownLines=[];
-      box.innerHTML=shownLines.map((l,i)=>`<button type="button" class="cp-line" data-l="${i}">${esc(l)}</button>`).join("")+(shownLines.length?"":(q?'<div class="cp-hint">That line is saved as you typed it.</div>':""));
+    const drawPreview=()=>{
+      const box=$("pSongPrev"); if(!box||!songRef)return;
+      const chosen=songRef.parts||[];
+      if(!chosen.length){ box.innerHTML='<div class="cp-hint">The whole hymn opens when someone taps the tag.</div>'; return; }
+      box.innerHTML=partsOf().filter(x=>chosen.includes(x.key)).map(x=>`<div class="cp-prev-blk"><div class="cp-prev-l">${esc(x.label)}</div><div class="cp-prev-t">${esc(x.body)}</div></div>`).join("");
     };
     const renderSongSel=()=>{
       const sel=$("pSongSel"), pick=$("pSongPick");
       if(!songRef){ sel.hidden=true; pick.hidden=false; return; }
       const sg=window.OBGH_findSong?window.OBGH_findSong(songRef.lang,songRef.num):null;
+      const parts=partsOf(), chosen=songRef.parts||[];
+      const verses=parts.filter(x=>x.kind==="verse"), choruses=parts.filter(x=>x.kind==="chorus");
+      const chip=(k,t,extra)=>`<button type="button" class="cp-part ${extra||""} ${(k==="all"?!chosen.length:chosen.includes(k))?"on":""}" data-k="${k}">${esc(t)}</button>`;
       pick.hidden=true; sel.hidden=false;
       sel.innerHTML=`<div class="cp-chip"><span class="cp-chip-ic">${ICON_SONG}</span><div class="cp-chip-t"><b>Hymn ${esc(songRef.num)} &middot; ${esc(lbl(songRef.lang))}</b><span>${esc(sg?sg.title:"")}</span></div><button type="button" id="pSongRemove" aria-label="Remove song">&#10005;</button></div>
-        <label class="cp-lbl">Line from the song (optional)</label>
-        <input id="pSongLine" class="cp-in" autocomplete="off" placeholder="Type a line, or tap one below" value="${esc(songRef.line||"")}">
-        <div id="pSongLines" class="cp-res"></div>`;
-      $("pSongRemove").onclick=()=>{ songRef=null; renderSongSel(); renderSongRes(); };
-      $("pSongLine").addEventListener("input",()=>{ songRef.line=$("pSongLine").value; drawLines(); });
-      $("pSongLines").addEventListener("click",ev=>{ const b=ev.target.closest(".cp-line"); if(!b)return; const l=shownLines[+b.dataset.l]; if(l==null)return; $("pSongLine").value=l; songRef.line=l; drawLines(); });
-      drawLines();
+        <label class="cp-lbl">What do you want to post?</label>
+        <div class="cp-parts">${chip("all","Whole song","wide")}</div>
+        ${parts.length?`<div class="cp-sub">Or choose up to ${MAX_PARTS} parts</div>
+        ${verses.length?`<div class="cp-parts"><span class="cp-pl">Verse</span>${verses.map(x=>chip(x.key,String(x.n))).join("")}</div>`:""}
+        ${choruses.length?`<div class="cp-parts"><span class="cp-pl">&nbsp;</span>${choruses.map(x=>chip(x.key,x.label)).join("")}</div>`:""}`:""}
+        <div id="pSongPrev" class="cp-prev"></div>`;
+      drawPreview();
     };
+    $("pSongSel").addEventListener("click",ev=>{
+      if(ev.target.closest("#pSongRemove")){ songRef=null; renderSongSel(); renderSongRes(); return; }
+      const b=ev.target.closest(".cp-part"); if(!b||!songRef)return;
+      const k=b.dataset.k; delete songRef.line;
+      if(k==="all"){ songRef.parts=[]; }
+      else{
+        let arr=(songRef.parts||[]).slice();
+        if(arr.includes(k)) arr=arr.filter(x=>x!==k);
+        else{ if(arr.length>=MAX_PARTS){ toast("You can post up to "+MAX_PARTS+" parts"); return; } arr.push(k); }
+        const order=partsOf().map(x=>x.key);
+        songRef.parts=arr.sort((x,y)=>order.indexOf(x)-order.indexOf(y));
+      }
+      renderSongSel();
+    });
     $("pSongQ").addEventListener("input",renderSongRes);
     $("pSongRes").addEventListener("click",ev=>{
       const b=ev.target.closest(".cp-sres"); if(!b)return; const h=songHits[+b.dataset.i]; if(!h)return;
-      const tq=$("pSongQ").value.trim().toLowerCase();
-      songRef={lang:h.song.langCode,num:h.song.num,line:(h.line&&!String(h.song.title).toLowerCase().includes(tq))?h.line:""};
+      songRef={lang:h.song.langCode,num:h.song.num,parts:[]};
       renderSongSel();
     });
     renderSongRes();
@@ -6291,7 +6374,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     else if(focus==="song"){ $("pSongPanel").hidden=false; $("cpSong").classList.add("on"); setTimeout(()=>{const q=$("pSongQ"); if(q&&!q.closest("[hidden]"))q.focus();},200); }
     else if(focus==="verse"){ $("pVersePanel").hidden=false; $("cpVerse").classList.add("on"); setTimeout(()=>$("pVerse").focus(),200); }
     else setTimeout(()=>$("pText").focus(),200);
-    const getSongRef=()=>{ if(!songRef)return null; const l=$("pSongLine"); return {lang:songRef.lang,num:songRef.num,line:(l?l.value:(songRef.line||"")).trim()}; };
+    const getSongRef=()=>{ if(!songRef)return null; const o={lang:songRef.lang,num:songRef.num}; const valid=partsOf().map(x=>x.key); const ps=(songRef.parts||[]).filter(k=>valid.includes(k)); if(ps.length)o.parts=ps; else if(songRef.line)o.line=songRef.line; return o; };
     $("mSave").onclick=async()=>{
       if(!requireOnline())return;
       const text=$("pText").value.trim();
@@ -7157,7 +7240,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   twBody.addEventListener("click",e=>{
     if(e.target.id==="twCompose"){openTestimonyComposer();return}
     const cpz=e.target.closest("[data-compose]");if(cpz){openTestimonyComposer(null,cpz.dataset.compose==="text"?"":cpz.dataset.compose);return}
-    const srf=e.target.closest("[data-songref]");if(srf){const sp=(db.posts||[]).find(x=>String(x.id)===srf.dataset.songref);if(sp&&sp.songRef&&window.OBGH_openSongRef)window.OBGH_openSongRef(sp.songRef);return}
+    const srf=e.target.closest("[data-songref]");if(srf){const sp=(db.posts||[]).find(x=>String(x.id)===srf.dataset.songref);if(sp&&sp.songRef){ if(sp.songRef.parts&&sp.songRef.parts.length)openSongParts(sp); else if(window.OBGH_openSongRef)window.OBGH_openSongRef(sp.songRef); }return}
     const prof=e.target.closest("[data-profile]");if(prof){openBelieverProfile(prof.dataset.profile);return}
     const like=e.target.closest("[data-like]");
     if(like){

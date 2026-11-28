@@ -3,7 +3,7 @@
    - Page opens instantly from the phone, then quietly refreshes itself in the background
    - Images and voice notes from Supabase storage are kept for offline use
    Bump VERSION whenever you want every phone to re-download everything. */
-const VERSION = 'v3';
+const VERSION = 'v7';
 const SHELL = 'obgh-shell-' + VERSION;
 const MEDIA = 'obgh-media-v1';
 const MEDIA_LIMIT = 400;

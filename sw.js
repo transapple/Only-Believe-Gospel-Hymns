@@ -2,8 +2,9 @@
    - App shell (page, manifest, icons, Supabase library) is downloaded on every online visit
    - Page opens instantly from the phone, then quietly refreshes itself in the background
    - Images and voice notes from Supabase storage are kept for offline use
+   - Shows admin notifications (web push) even when the app is closed
    Bump VERSION whenever you want every phone to re-download everything. */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const SHELL = 'obgh-shell-' + VERSION;
 const MEDIA = 'obgh-media-v1';
 const MEDIA_LIMIT = 400;
@@ -138,4 +139,30 @@ self.addEventListener('message', (e) => {
       if (e.source) e.source.postMessage({ type: 'MEDIA_SAVED', saved, total: d.urls.length });
     })());
   }
+});
+
+// Admin notifications (web push). Shown even when the app is closed.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; }
+  catch (err) { d = { title: 'Only Believe Gospel Hymns', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(d.title || 'Only Believe Gospel Hymns', {
+      body: d.body || '',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      data: d.data || {}
+    }),
+    // Marks the app icon on the home screen while the app is closed (where supported)
+    (self.navigator && self.navigator.setAppBadge) ? self.navigator.setAppBadge().catch(() => {}) : Promise.resolve()
+  ]));
+});
+
+// Tapping a notification opens (or returns to) the app.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+    for (const c of list) { if ('focus' in c) return c.focus(); }
+    if (self.clients.openWindow) return self.clients.openWindow('./');
+  }));
 });

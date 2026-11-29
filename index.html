@@ -87,9 +87,9 @@
   @media (max-height:520px){#pgGate .pg-name{margin-bottom:calc(24 * var(--u));}#pgGate .pg-logo{width:calc(96 * var(--u));height:calc(96 * var(--u));}}
 
 /* ===== In-app splash: logo 10px higher, name + tagline under it ===== */
-#obSplash{position:fixed;inset:0;z-index:2147482000;background:#F3F4F9;transition:opacity .45s ease}
+#obSplash{position:fixed;inset:0;z-index:2147482000;background:#F3F4F9;transition:opacity .45s ease;display:flex;align-items:center;justify-content:center}
 #obSplash.out{opacity:0;pointer-events:none}
-#obSplash .sp-box{position:absolute;left:0;right:0;top:calc(50% - 120 * var(--u) - 10px);display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 16px}
+#obSplash .sp-box{position:static;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 16px;margin-top:calc(-1 * env(safe-area-inset-top,0px))}
 #obSplash .sp-logo{width:calc(240 * var(--u));height:calc(240 * var(--u));border-radius:50%;object-fit:contain;display:block}
 #obSplash .sp-name{margin-top:calc(22 * var(--u));font:800 calc(calc(23 * var(--u)) / var(--fs)) Georgia,"Times New Roman",serif;letter-spacing:.3px;color:#1E3FAE}
 #obSplash .sp-tag{margin-top:calc(8 * var(--u));font:italic 600 calc(calc(17 * var(--u)) / var(--fs)) "Brush Script MT","Segoe Script","Snell Roundhand","Apple Chancery",cursive;color:#B8860B;letter-spacing:.4px}
@@ -922,9 +922,9 @@
   if(document.documentElement.classList.contains("pg-on")){ sp.remove(); return; }
   var t0=Date.now(), gone=false;
   function hide(){ if(gone) return; gone=true; sp.classList.add("out"); setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); },500); }
-  function done(){ var w=Math.max(0,1700-(Date.now()-t0)); setTimeout(hide,w); }
+  function done(){ var w=Math.max(0,3500-(Date.now()-t0)); setTimeout(hide,w); }
   if(document.readyState==="complete") done(); else window.addEventListener("load",done);
-  setTimeout(hide,4500);
+  setTimeout(hide,5000);
 })();
 </script>
 <script>
@@ -5294,6 +5294,47 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
 @media (prefers-reduced-motion: reduce){.bottom-nav .nav-tab[data-tab="hymns"] .nav-tab-icon{animation:none;}}
 .bottom-nav .nav-tab[data-tab="hymns"] .nav-tab-icon .vector-icon{width:calc(28 * var(--u)) !important;height:calc(28 * var(--u)) !important;}
 .bottom-nav .nav-tab[data-tab="hymns"] .nav-tab-label{font-size:calc(calc(12 * var(--u)) / var(--fs)) !important;}
+/* ===== Follow button 10px smaller; tags start from the left ===== */
+.tw-follow,.tw-follow.following,.tw-post-head .tw-follow,.tw-post-head .tw-follow.following{box-sizing:border-box !important;width:80px !important;min-width:80px !important;height:24px !important;padding:0 !important;display:inline-flex !important;align-items:center;justify-content:center;white-space:nowrap;text-align:center;flex:none;font-size:12px !important;line-height:1 !important}
+.tw-tags{justify-content:flex-start !important;align-items:center}
+.tw-tags .tw-tag,.tw-tags .tw-tag:only-child,.tw-tags .tw-tag-hymn:only-child,.tw-tags .tw-tag-bible:only-child{flex:0 1 auto !important;margin-left:0 !important;margin-right:0 !important;max-width:calc(50% - calc(3 * var(--u)))}
+
+/* ===== Private chat redesign (WhatsApp style) ===== */
+#chatBack{display:none !important}
+#chatScreen .bc-header{padding-left:calc(12 * var(--u));background:linear-gradient(135deg,#1E3FAE,#16307F);border-bottom:0}
+#chatScreen .bc-title,#chatScreen .bc-title *{color:#fff}
+#chatScreen .bc-sub-status,#chatScreen .bc-sub{color:rgba(255,255,255,.8)}
+#chatScreen .bc-sub-status.online{color:#8bf0b4}
+#chatScreen .bc-chat-headrow .bc-avatar{width:calc(44 * var(--u));height:calc(44 * var(--u));border:calc(2 * var(--u)) solid rgba(255,255,255,.7)}
+#chatBody.bc-chat-window{display:flex;flex-direction:column;padding:0 !important;overflow:hidden;
+  background-color:#e7edf8;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%231E3FAE' stroke-opacity='.07' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 8v16M11 15h14'/%3E%3Cpath d='M54 44v16M47 51h14'/%3E%3C/g%3E%3Ccircle cx='54' cy='14' r='2' fill='%23E8AC2E' fill-opacity='.18'/%3E%3Ccircle cx='16' cy='52' r='2' fill='%23E8AC2E' fill-opacity='.18'/%3E%3C/svg%3E"),linear-gradient(180deg,#e9effa 0%,#dfe8f7 55%,#e8e4f4 100%)}
+#chatBody #chatMessages{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(10 * var(--u)) calc(10 * var(--u)) calc(8 * var(--u));display:flex;flex-direction:column}
+#chatBody #chatMessages>.bc-empty{margin:auto;background:rgba(255,255,255,.75);border-radius:calc(14 * var(--u));padding:calc(12 * var(--u))}
+#chatBody .bc-msg-row{margin:calc(2 * var(--u)) 0}
+#chatBody .bc-msg-row .bc-chat-bubble{max-width:82%;border-radius:calc(14 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u));background:#fff;border:0;box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.14);padding:calc(7 * var(--u)) calc(10 * var(--u)) calc(5 * var(--u))}
+#chatBody .bc-msg-row.mine .bc-chat-bubble,#chatBody .bc-msg-row .bc-chat-bubble.mine{border-radius:calc(14 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(14 * var(--u));background:linear-gradient(135deg,#d6e2ff,#cbd8fb);box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.16)}
+#chatBody .bc-chat-compose{flex:none;position:static;margin:0;border:0;background:#f0f2f8;padding:calc(7 * var(--u)) calc(8 * var(--u)) calc(calc(7 * var(--u)) + env(safe-area-inset-bottom,0px));align-items:center;gap:calc(8 * var(--u))}
+#chatBody .bc-chat-compose input{background:#fff;border:0;box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.12);padding:calc(12 * var(--u)) calc(16 * var(--u));font-size:calc(calc(15 * var(--u)) / var(--fs))}
+#chatBody .bc-chat-compose button{flex:none;width:calc(44 * var(--u));height:calc(44 * var(--u));background:linear-gradient(135deg,#1E3FAE,#2c56d6)}
+
+/* ===== Post text +2px and WhatsApp-style formatting ===== */
+.tw-text,.tw-full-text{font-size:calc(calc(16 * var(--u)) / var(--fs)) !important}
+.tw-text b,.tw-full-text b,.tw-comment-text b,.bc-chat-bubble b{font-weight:800}
+.tw-text s,.tw-full-text s,.tw-comment-text s,.bc-chat-bubble s{opacity:.75}
+.ft-code{font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(30,63,174,.09);border-radius:calc(5 * var(--u));padding:0 calc(5 * var(--u));font-size:.92em}
+.ft-block{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(30,63,174,.08);border-radius:calc(8 * var(--u));padding:calc(8 * var(--u)) calc(10 * var(--u));margin:calc(4 * var(--u)) 0;font-size:.92em;white-space:pre-wrap}
+.ft-quote{display:block;border-left:calc(3 * var(--u)) solid #1E3FAE;background:rgba(30,63,174,.07);border-radius:0 calc(6 * var(--u)) calc(6 * var(--u)) 0;padding:calc(2 * var(--u)) calc(9 * var(--u));margin:calc(2 * var(--u)) 0;color:var(--ink-soft)}
+.ft-li{display:block;padding-left:calc(4 * var(--u))}
+
+.ft-h{display:block;font-weight:800 !important;font-size:calc(calc(18 * var(--u)) / var(--fs)) !important;line-height:1.35;color:var(--blue-2);margin:calc(2 * var(--u)) 0}
+.ft-h.ft-h-in{display:inline}
+.ft-mark{background:#ffe066;color:#1A1D2E;border-radius:calc(4 * var(--u));padding:0 calc(3 * var(--u))}
+.ft-hr{display:block;height:calc(2 * var(--u));background:linear-gradient(90deg,transparent,#c9d2ee,transparent);margin:calc(8 * var(--u)) 0}
+.bc-chat-bubble .ft-h{color:inherit;font-size:calc(calc(16 * var(--u)) / var(--fs))}
+.ug-ex{display:block;background:rgba(30,63,174,.07);border-radius:8px;padding:6px 9px;margin:4px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;word-break:break-word}
+.cp-preview{margin:calc(6 * var(--u)) 0;padding:calc(9 * var(--u)) calc(12 * var(--u));border:calc(1 * var(--u)) dashed #b9c4ea;background:#f6f8ff;border-radius:calc(12 * var(--u));font-size:calc(calc(16 * var(--u)) / var(--fs));line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:calc(150 * var(--u));overflow:auto}
+.cp-preview::before{content:"Preview";display:block;font-size:calc(calc(10.5 * var(--u)) / var(--fs));font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-soft);margin-bottom:calc(3 * var(--u))}
 </style>
 
 <!-- Believers Connect / Testimony Wall -->
@@ -5346,6 +5387,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   const KEY = "OBGH_believers_connect_v1";
   const $ = id => document.getElementById(id);
   const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  window.OBGH_fmtText=function(x){ return fmtText(x); };
   // WhatsApp-style text styling: *bold*  _italic_  ~strikethrough~  `mono`  ```block```  "> quote"  "- bullet"
   // Text is HTML-escaped first, so nothing typed can inject markup.
   function fmtText(src){
@@ -6492,49 +6534,6 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       .as-row.danger{color:#D13438}
       .as-row.danger .as-ic{background:#D13438}
     
-/* ===== Follow button 10px smaller; tags start from the left ===== */
-.tw-follow,.tw-follow.following,.tw-post-head .tw-follow,.tw-post-head .tw-follow.following{box-sizing:border-box !important;width:calc(72 * var(--u)) !important;min-width:calc(72 * var(--u)) !important;height:calc(26 * var(--u)) !important;padding:0 !important;display:inline-flex !important;align-items:center;justify-content:center;white-space:nowrap;text-align:center;flex:none;font-size:calc(calc(10 * var(--u)) / var(--fs)) !important}
-.tw-tags{justify-content:flex-start !important;align-items:center}
-.tw-tags .tw-tag,.tw-tags .tw-tag:only-child,.tw-tags .tw-tag-hymn:only-child,.tw-tags .tw-tag-bible:only-child{flex:0 1 auto !important;margin-left:0 !important;margin-right:0 !important;max-width:calc(50% - calc(3 * var(--u)))}
-
-/* ===== Private chat redesign (WhatsApp style) ===== */
-#chatBack{display:none !important}
-#chatScreen .bc-header{padding-left:calc(12 * var(--u));background:linear-gradient(135deg,#1E3FAE,#16307F);border-bottom:0}
-#chatScreen .bc-title,#chatScreen .bc-title *{color:#fff}
-#chatScreen .bc-sub-status,#chatScreen .bc-sub{color:rgba(255,255,255,.8)}
-#chatScreen .bc-sub-status.online{color:#8bf0b4}
-#chatScreen .bc-chat-headrow .bc-avatar{width:calc(44 * var(--u));height:calc(44 * var(--u));border:calc(2 * var(--u)) solid rgba(255,255,255,.7)}
-#chatBody.bc-chat-window{display:flex;flex-direction:column;padding:0 !important;overflow:hidden;
-  background-color:#e7edf8;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%231E3FAE' stroke-opacity='.07' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 8v16M11 15h14'/%3E%3Cpath d='M54 44v16M47 51h14'/%3E%3C/g%3E%3Ccircle cx='54' cy='14' r='2' fill='%23E8AC2E' fill-opacity='.18'/%3E%3Ccircle cx='16' cy='52' r='2' fill='%23E8AC2E' fill-opacity='.18'/%3E%3C/svg%3E"),linear-gradient(180deg,#e9effa 0%,#dfe8f7 55%,#e8e4f4 100%)}
-#chatBody #chatMessages{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(10 * var(--u)) calc(10 * var(--u)) calc(8 * var(--u));display:flex;flex-direction:column}
-#chatBody #chatMessages>.bc-empty{margin:auto;background:rgba(255,255,255,.75);border-radius:calc(14 * var(--u));padding:calc(12 * var(--u))}
-#chatBody .bc-msg-row{margin:calc(2 * var(--u)) 0}
-#chatBody .bc-msg-row .bc-chat-bubble{max-width:82%;border-radius:calc(14 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u));background:#fff;border:0;box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.14);padding:calc(7 * var(--u)) calc(10 * var(--u)) calc(5 * var(--u))}
-#chatBody .bc-msg-row.mine .bc-chat-bubble,#chatBody .bc-msg-row .bc-chat-bubble.mine{border-radius:calc(14 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(14 * var(--u));background:linear-gradient(135deg,#d6e2ff,#cbd8fb);box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.16)}
-#chatBody .bc-chat-compose{flex:none;position:static;margin:0;border:0;background:#f0f2f8;padding:calc(7 * var(--u)) calc(8 * var(--u)) calc(calc(7 * var(--u)) + env(safe-area-inset-bottom,0px));align-items:center;gap:calc(8 * var(--u))}
-#chatBody .bc-chat-compose input{background:#fff;border:0;box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.12);padding:calc(12 * var(--u)) calc(16 * var(--u));font-size:calc(calc(15 * var(--u)) / var(--fs))}
-#chatBody .bc-chat-compose button{flex:none;width:calc(44 * var(--u));height:calc(44 * var(--u));background:linear-gradient(135deg,#1E3FAE,#2c56d6)}
-
-/* ===== Post text +2px and WhatsApp-style formatting ===== */
-.tw-text,.tw-full-text{font-size:calc(calc(16 * var(--u)) / var(--fs)) !important}
-.tw-text b,.tw-full-text b,.tw-comment-text b,.bc-chat-bubble b{font-weight:800}
-.tw-text s,.tw-full-text s,.tw-comment-text s,.bc-chat-bubble s{opacity:.75}
-.ft-code{font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(30,63,174,.09);border-radius:calc(5 * var(--u));padding:0 calc(5 * var(--u));font-size:.92em}
-.ft-block{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(30,63,174,.08);border-radius:calc(8 * var(--u));padding:calc(8 * var(--u)) calc(10 * var(--u));margin:calc(4 * var(--u)) 0;font-size:.92em;white-space:pre-wrap}
-.ft-quote{display:block;border-left:calc(3 * var(--u)) solid #1E3FAE;background:rgba(30,63,174,.07);border-radius:0 calc(6 * var(--u)) calc(6 * var(--u)) 0;padding:calc(2 * var(--u)) calc(9 * var(--u));margin:calc(2 * var(--u)) 0;color:var(--ink-soft)}
-.ft-li{display:block;padding-left:calc(4 * var(--u))}
-.cp-fmt{display:flex;align-items:center;gap:calc(6 * var(--u));margin:calc(6 * var(--u)) 0;flex-wrap:wrap}
-.cp-fmt button{width:calc(34 * var(--u));height:calc(30 * var(--u));border:calc(1 * var(--u)) solid var(--line);background:var(--paper);color:var(--blue);border-radius:calc(8 * var(--u));font-size:calc(calc(14 * var(--u)) / var(--fs));padding:0}
-.cp-fmt button code{font-size:calc(calc(11 * var(--u)) / var(--fs));background:none;padding:0}
-.cp-fmt-hint{margin-left:auto;font-size:calc(calc(11 * var(--u)) / var(--fs));color:var(--ink-soft)}
-
-.ft-h{display:block;font-weight:800;font-size:calc(calc(18 * var(--u)) / var(--fs));line-height:1.35;color:var(--blue-2);margin:calc(2 * var(--u)) 0}
-.ft-h.ft-h-in{display:inline}
-.ft-mark{background:#ffe066;color:#1A1D2E;border-radius:calc(4 * var(--u));padding:0 calc(3 * var(--u))}
-.ft-hr{display:block;height:calc(2 * var(--u));background:linear-gradient(90deg,transparent,#c9d2ee,transparent);margin:calc(8 * var(--u)) 0}
-.bc-chat-bubble .ft-h{color:inherit;font-size:calc(calc(16 * var(--u)) / var(--fs))}
-.ug-ex{display:block;background:rgba(30,63,174,.07);border-radius:8px;padding:6px 9px;margin:4px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;word-break:break-word}
 </style>
     <div class="as-wrap">
       <div class="as-head"><div class="as-av">${avatar(a)}</div><div class="as-name">${nameBadge(a.name,a)}</div><div class="as-user">@${esc(a.username)}</div></div>
@@ -6580,7 +6579,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       <div class="cp-head"><h3>${editing?"Edit testimony":"Create testimony"}</h3><button class="cp-x" id="mCancel" type="button" aria-label="Close">&#10005;</button></div>
       <div class="cp-who"><span class="cp-av">${meAvatarHTML()}</span><div><strong>${esc(meName)}</strong><span class="cp-aud">Testimony Wall</span></div></div>
       <textarea id="pText" class="cp-text" rows="4" placeholder="What has God done for you, ${esc(meFirst)}?">${editing?esc(existingPost.text):""}</textarea>
-      <div class="cp-fmt" aria-label="Text style"><button type="button" data-fmt="*" title="Bold"><b>B</b></button><button type="button" data-fmt="_" title="Italic"><i>I</i></button><button type="button" data-fmt="~" title="Strikethrough"><s>S</s></button><button type="button" data-fmt="&#96;" title="Monospace"><code>&lt;/&gt;</code></button><button type="button" data-fmt="#" title="Heading"><b>H</b></button><button type="button" data-fmt="==" title="Highlight"><mark style="background:#ffe066;padding:0 3px;border-radius:3px">A</mark></button><button type="button" data-fmt="&gt; " title="Quote">&ldquo;</button><button type="button" data-fmt="- " title="Bullet">&bull;</button><span class="cp-fmt-hint">#Title# *bold* _italic_ ==mark==</span></div>
+      <div class="cp-preview" id="pPreview" hidden></div>
       <div class="cp-panel" id="pVersePanel" ${editing&&existingPost.verse?"":"hidden"}><label class="cp-lbl">Scripture reference</label><input id="pVerse" class="cp-in" placeholder="For example Psalm 103:3" value="${editing?esc(existingPost.verse||""):""}"></div>
       <div class="cp-panel" id="pSongPanel" hidden>
         <div id="pSongPick"><label class="cp-lbl">Song reference</label><input id="pSongQ" class="cp-in" type="search" autocomplete="off" placeholder="Hymn number (or title)"><div id="pSongRes" class="cp-res"></div></div>
@@ -8580,20 +8579,17 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
 })();
 </script>
 <script>
-// Text-style buttons above the testimony box (works like WhatsApp: wraps the selected words).
-document.addEventListener("mousedown",function(e){ if(e.target.closest&&e.target.closest(".cp-fmt button")) e.preventDefault(); });
-document.addEventListener("click",function(e){
-  var b=e.target.closest&&e.target.closest(".cp-fmt button"); if(!b) return;
-  var ta=document.getElementById("pText"); if(!ta) return;
-  var m=b.getAttribute("data-fmt"), v=ta.value, a=ta.selectionStart, z=ta.selectionEnd, sel=v.slice(a,z), r, c0, c1;
-  if(m==="> "||m==="- "){
-    var ls=v.lastIndexOf("\n",a-1)+1; r=v.slice(0,ls)+m+v.slice(ls); c0=a+m.length; c1=z+m.length;
-  }else if(sel){
-    r=v.slice(0,a)+m+sel+m+v.slice(z); c0=a+m.length; c1=z+m.length;
-  }else{ r=v.slice(0,a)+m+m+v.slice(a); c0=c1=a+m.length; }
-  ta.value=r; ta.focus(); try{ ta.setSelectionRange(c0,c1); }catch(x){}
-  ta.dispatchEvent(new Event("input",{bubbles:true}));
-});
+// Live preview under the testimony box: shows the styled text while you type (like WhatsApp), only when styles are used.
+(function(){
+  function upd(){
+    var ta=document.getElementById("pText"), box=document.getElementById("pPreview");
+    if(!ta||!box||!window.OBGH_fmtText) return;
+    var h=window.OBGH_fmtText(ta.value);
+    if(ta.value.trim() && /<(b|i|s|mark|code|span class="ft-)/.test(h)){ box.innerHTML=h; box.hidden=false; } else { box.hidden=true; box.innerHTML=""; }
+  }
+  document.addEventListener("input",function(e){ if(e.target&&e.target.id==="pText") upd(); });
+  document.addEventListener("focusin",function(e){ if(e.target&&e.target.id==="pText") upd(); });
+})();
 </script>
 </body>
 </html>

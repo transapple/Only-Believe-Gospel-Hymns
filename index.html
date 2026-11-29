@@ -552,6 +552,29 @@
 .hymns-search-wrap input{border:none;outline:none;background:transparent;flex:1;min-width:0;font-size:calc(calc(15 * var(--u)) / var(--fs));color:var(--ink);font-family:inherit;}
 .hymns-search-wrap input::placeholder{color:#A6AABE;}
 .hymns-search-clear{flex-shrink:0;width:calc(20 * var(--u));height:calc(20 * var(--u));border:none;border-radius:50%;background:var(--line);color:var(--ink-soft);font-size:calc(calc(11 * var(--u)) / var(--fs));display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;}
+
+/* ===== phone field: country code + number ===== */
+.ph-row{display:flex;gap:calc(8 * var(--u));align-items:stretch}
+.ph-cc{position:relative;flex:none;display:flex;align-items:center;gap:calc(5 * var(--u));padding:0 calc(12 * var(--u));min-height:calc(46 * var(--u));border-radius:calc(12 * var(--u));border:calc(1.5 * var(--u)) solid var(--line);background:rgba(120,120,140,.1);color:var(--ink);font-weight:800;margin:0}
+.ph-code{font-size:calc(calc(15 * var(--u)) / var(--fs))}
+.ph-sel{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.ph-row .ph-num{flex:1 1 auto;min-width:0;width:auto;letter-spacing:.04em}
+
+
+/* ===== v3: composer avatar on top + refresh under it; tags: one = left, two = equal halves ===== */
+.tw-card.tw-compose{align-items:flex-start}
+.tw-compose-side{flex:none;display:flex;flex-direction:column;align-items:center;gap:calc(6 * var(--u));width:calc(66 * var(--u))}
+.tw-compose .tw-me{width:calc(66 * var(--u));height:calc(66 * var(--u));align-self:flex-start;margin:0}
+.tw-compose #twRefresh{display:inline-flex;align-items:center;justify-content:center;gap:calc(4 * var(--u));width:100%;padding:calc(4 * var(--u)) calc(4 * var(--u));border-radius:999px;border:calc(1.5 * var(--u)) solid var(--line);background:var(--paper);color:#1E3FAE;font-weight:800;font-size:calc(calc(11 * var(--u)) / var(--fs));line-height:1.2;cursor:pointer}
+.tw-compose #twRefresh svg{width:calc(13 * var(--u));height:calc(13 * var(--u));flex:none}
+.tw-compose #twRefresh.has-new{background:#1E3FAE;color:#fff;border-color:#1E3FAE}
+.tw-tags{justify-content:flex-start;align-items:center;gap:calc(6 * var(--u))}
+.tw-tags .tw-tag{flex:1 1 0;min-width:0;max-width:none;padding:calc(2 * var(--u)) calc(3 * var(--u));justify-content:center;text-align:center}
+.tw-tags .tw-tag:only-child,.tw-tags .tw-tag.tw-tag-hymn:only-child,.tw-tags .tw-tag.tw-tag-bible:only-child{flex:0 1 auto;max-width:100%;margin:0;padding:calc(2 * var(--u)) calc(3 * var(--u))}
+/* one clear (X) only: hide the browser's built-in one where we draw our own */
+#hymnsSearchInput::-webkit-search-cancel-button,#songSearchInput::-webkit-search-cancel-button,
+#hymnsSearchInput::-webkit-search-decoration,#songSearchInput::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+#hymnsSearchInput::-ms-clear,#songSearchInput::-ms-clear{display:none}
 .lang-tabs{display:flex;gap:calc(8 * var(--u));padding:calc(12 * var(--u)) calc(16 * var(--u));overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0;background:var(--card);border-bottom:calc(1 * var(--u)) solid var(--line);}
 .lang-tabs::-webkit-scrollbar{display:none;}
 .lang-tab{flex-shrink:0;padding:calc(7 * var(--u)) calc(16 * var(--u));border-radius:calc(999 * var(--u));border:calc(1.5 * var(--u)) solid var(--line);background:var(--paper);color:var(--ink-soft);font-size:calc(calc(12.5 * var(--u)) / var(--fs));font-weight:700;font-family:inherit;white-space:nowrap;transition:all .15s ease;}
@@ -1715,10 +1738,58 @@ window.OBGH_DB = (function(){
     if(error){ console.error("OBGH_DB.fetchNotifications", error); return null; }
     return (data||[]).map(r=>({ ...srvNotif("srv_"+r.id, r.type, r.text, new Date(r.ts).getTime()), read:false }));
   }
+  // ---- Phone numbers: "+" + country code + number WITHOUT the leading 0 (e.g. +256788737517) ----
+  window.OBGH_PHONE = (function(){
+    const C=[
+      ["UG","Uganda","256",9,/^7/,"772123456"],["KE","Kenya","254",9,/^[17]/,"712345678"],["TZ","Tanzania","255",9,/^[67]/,"712345678"],
+      ["CD","Congo (DR)","243",9,/^[89]/,"812345678"],["CG","Congo (Rep.)","242",9,/^[0-9]/,"061234567"],["RW","Rwanda","250",9,/^7/,"781234567"],
+      ["BI","Burundi","257",8,/^[67]/,"79123456"],["SS","South Sudan","211",9,/^[19]/,"912345678"],["ET","Ethiopia","251",9,/^[79]/,"911234567"],
+      ["SO","Somalia","252",null,null,"61234567"],["SD","Sudan","249",9,/^[19]/,"912345678"],["ZM","Zambia","260",9,/^[79]/,"955123456"],
+      ["MW","Malawi","265",null,null,"991234567"],["MZ","Mozambique","258",9,/^8/,"821234567"],["ZW","Zimbabwe","263",9,/^7/,"712345678"],
+      ["AO","Angola","244",9,/^9/,"923123456"],["CM","Cameroon","237",9,/^[26]/,"671234567"],["NG","Nigeria","234",10,/^[789]/,"8012345678"],
+      ["GH","Ghana","233",9,/^[2-5]/,"231234567"],["ZA","South Africa","27",9,/^[1-8]/,"821234567"],["EG","Egypt","20",10,/^1/,"1001234567"],
+      ["US","USA / Canada","1",10,/^[2-9]/,"2015550123"],["GB","United Kingdom","44",10,/^7/,"7400123456"],["IN","India","91",10,/^[6-9]/,"9123456789"],
+      ["AE","UAE","971",9,/^5/,"501234567"],["SA","Saudi Arabia","966",9,/^5/,"512345678"],["DE","Germany","49",null,null,"15123456789"],
+      ["FR","France","33",9,/^[67]/,"612345678"],["CN","China","86",11,/^1/,"13123456789"],["AU","Australia","61",9,/^4/,"412345678"],
+      ["BR","Brazil","55",11,/^[1-9]/,"11912345678"],["TR","Turkey","90",10,/^5/,"5012345678"]
+    ].map(a=>({iso:a[0],name:a[1],dial:a[2],len:a[3],first:a[4],ex:a[5]}));
+    const byIso={}; C.forEach(c=>byIso[c.iso]=c);
+    const byDial=C.slice().sort((a,b)=>b.dial.length-a.dial.length);
+    const TZ={"Africa/Kampala":"UG","Africa/Nairobi":"KE","Africa/Dar_es_Salaam":"TZ","Africa/Kinshasa":"CD","Africa/Lubumbashi":"CD","Africa/Brazzaville":"CG",
+      "Africa/Kigali":"RW","Africa/Bujumbura":"BI","Africa/Juba":"SS","Africa/Addis_Ababa":"ET","Africa/Mogadishu":"SO","Africa/Khartoum":"SD","Africa/Lusaka":"ZM",
+      "Africa/Blantyre":"MW","Africa/Maputo":"MZ","Africa/Harare":"ZW","Africa/Luanda":"AO","Africa/Douala":"CM","Africa/Lagos":"NG","Africa/Accra":"GH",
+      "Africa/Johannesburg":"ZA","Africa/Cairo":"EG","Europe/London":"GB","Asia/Kolkata":"IN","Asia/Calcutta":"IN","Asia/Dubai":"AE","Asia/Riyadh":"SA",
+      "Europe/Berlin":"DE","Europe/Paris":"FR","Asia/Shanghai":"CN","Australia/Sydney":"AU","America/Sao_Paulo":"BR","Europe/Istanbul":"TR","America/New_York":"US",
+      "America/Chicago":"US","America/Denver":"US","America/Los_Angeles":"US","America/Toronto":"US"};
+    // Country from the browser: time zone first (most reliable), then the language region, else Uganda.
+    function detect(){
+      try{ const z=Intl.DateTimeFormat().resolvedOptions().timeZone; if(z&&TZ[z]) return TZ[z]; }catch(e){}
+      try{ const l=(navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""]); for(const x of l){ const m=String(x).match(/[-_]([A-Za-z]{2})$/); const r=m&&m[1].toUpperCase(); if(r&&r!=="US"&&byIso[r]) return r; } }catch(e){}
+      return "UG";
+    }
+    const digits=v=>String(v||"").replace(/\D/g,"");
+    const maxLen=c=>c.len||12;
+    // Keeps only digits, drops leading zeros, limits the length for the country.
+    function clean(iso,raw){ const c=byIso[iso]||byIso.UG; return digits(raw).replace(/^0+/,"").slice(0,maxLen(c)); }
+    function valid(iso,national){ const c=byIso[iso]; if(!c||!national) return false; if(c.len?national.length!==c.len:(national.length<7||national.length>12)) return false; return c.first?c.first.test(national):true; }
+    // Reads a stored or pasted number: "+256788737517", "256788737517" or "0788737517" -> {iso,national}
+    function parse(v,fallbackIso){
+      const raw=String(v||"").trim(), d=digits(raw);
+      if(!d) return {iso:fallbackIso||detect(),national:""};
+      if(raw.startsWith("+")||(!raw.startsWith("0")&&d.length>=10)){
+        for(const c of byDial){ if(d.startsWith(c.dial) && d.length-c.dial.length>=6) return {iso:c.iso,national:d.slice(c.dial.length).replace(/^0+/,"")}; }
+      }
+      const iso=fallbackIso||detect(); return {iso,national:clean(iso,d)};
+    }
+    const full=(iso,national)=>"+"+(byIso[iso]||byIso.UG).dial+national;
+    // Older accounts saved numbers as 0788..., so matching also tries that form.
+    function variants(v){ const raw=String(v||"").trim(); if(!raw.startsWith("+")) return [raw]; const p=parse(raw); if(!p.national) return [raw]; return [full(p.iso,p.national),"0"+p.national]; }
+    return { list:C, get:iso=>byIso[iso], detect, clean, valid, parse, full, variants };
+  })();
   async function isRestricted({ phone, name, device }){
     let query = sb.from("restricted").select("id").limit(1);
     const parts = [];
-    if(phone) parts.push(`phone.eq.${phone}`);
+    if(phone) window.OBGH_PHONE.variants(phone).forEach(v=>parts.push(`phone.eq.${v}`));
     if(name) parts.push(`name.eq.${name}`);
     if(device) parts.push(`device.eq.${device}`);
     if(!parts.length) return false;
@@ -2042,8 +2113,11 @@ window.OBGH_DB = (function(){
     return (data||[]).some(r=>r.id!==exceptProfileId);
   }
   async function phoneTaken(phone){
-    const r = await rpc("believer_phone_taken", { p_phone:phone });
-    return r.ok && r.data===true;
+    for(const v of window.OBGH_PHONE.variants(phone)){
+      const r = await rpc("believer_phone_taken", { p_phone:v });
+      if(r.ok && r.data===true) return true;
+    }
+    return false;
   }
   async function registerPassword({ profileId, believerId, phone, password }){
     const r = await rpc("believer_register_password", { p_profile:profileId, p_believer:String(believerId), p_phone:phone, p_password:password });
@@ -2055,12 +2129,27 @@ window.OBGH_DB = (function(){
     if(!r.data || !r.data.profile) return { ok:false, reason:"wrong" };
     const bel = r.data.believer || null;
     if(await isRestricted({ phone:bel&&bel.phone, name:r.data.profile.name, device:deviceId() })) return { ok:false, reason:"restricted" };
+    // Admin accounts (checked again on the server) get a private session so the Admin screen opens with no key.
+    try{
+      const un = cleanUsername(username);
+      if(un==="david" || un==="onlybelieve"){
+        const t = await rpc("believer_admin_token", { p_username:un, p_password:password });
+        if(t.ok && typeof t.data==="string" && t.data) localStorage.setItem("OBGH_admin_token", t.data); else localStorage.removeItem("OBGH_admin_token");
+      } else localStorage.removeItem("OBGH_admin_token");
+    }catch(e){}
     return { ok:true, profile:r.data.profile, believer:bel };
   }
   async function resetPassword({ username, name, phone, pastor, password }){
-    const r = await rpc("believer_reset_password", { p_username:cleanUsername(username), p_name:name, p_phone:phone, p_pastor:pastor, p_password:password });
-    if(!r.ok) return { ok:false, reason:"error" };
-    return r.data===true ? { ok:true } : { ok:false, reason:"nomatch" };
+    for(const v of window.OBGH_PHONE.variants(phone)){
+      const r = await rpc("believer_reset_password", { p_username:cleanUsername(username), p_name:name, p_phone:v, p_pastor:pastor, p_password:password });
+      if(!r.ok) return { ok:false, reason:"error" };
+      if(r.data===true) return { ok:true };
+    }
+    return { ok:false, reason:"nomatch" };
+  }
+  async function endAdminSession(){
+    let t=""; try{ t=localStorage.getItem("OBGH_admin_token")||""; localStorage.removeItem("OBGH_admin_token"); }catch(e){}
+    if(t){ try{ await rpc("admin_session_end", { p_token:t }); }catch(e){} }
   }
   async function hasPassword(profileId){
     const r = await rpc("believer_has_password", { p_profile:profileId });
@@ -2136,7 +2225,7 @@ window.OBGH_DB = (function(){
     touchPresence, fetchLastSeen, onPresenceChange, isOnline, currentOnlineIds, joinPresence, leavePresence,
     deleteAccountEverywhere, uploadMedia, fetchMessages, sendMessage, subscribeMessages, logUsageEvent, srvNotif, onInboxEvent, markRead, markDelivered,
     updateComment, deleteComment,
-    authReady, usernameTaken, phoneTaken, registerPassword, loginWithPassword, resetPassword, hasPassword,
+    authReady, usernameTaken, phoneTaken, registerPassword, loginWithPassword, resetPassword, hasPassword, endAdminSession,
     updateBelieverRecord, discardSignup, fetchMyMessages, fetchProfilesByIds, fetchAllProfiles };
 })();
 </script>
@@ -5198,7 +5287,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
 <section class="bc-screen" id="testimonyScreen" aria-hidden="true">
   <header class="bc-header tw-head">
    <div class="tw-card tw-compose">
-    <span class="tw-me" id="twAv"></span>
+    <div class="tw-compose-side"><span class="tw-me" id="twAv"></span><button type="button" class="tw-refresh" id="twRefresh" aria-label="Refresh posts"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="twRefreshLbl">Refresh</span></button></div>
     <div class="tw-compose-main">
      <button class="fbc-input" type="button" data-compose="text">What has God done for you?</button>
      <div class="fbc-actions"><button type="button" data-compose="photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="#2EA44F"/><circle cx="9" cy="10" r="2" fill="#fff"/><path d="M4 18l5-5 3 3 3-4 5 6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>Photo</button><button type="button" data-compose="song"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#7B3FE4"/><path d="M10 16.5V8.5l6-1.5v8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8.6" cy="16.6" r="1.8" fill="#fff"/><circle cx="14.6" cy="15.1" r="1.8" fill="#fff"/></svg>Song</button><button type="button" data-compose="verse"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#E8590C"/><path d="M6.5 8.2c2-.8 4-.6 5.5.6v7.6c-1.5-1.2-3.5-1.4-5.5-.6zM17.5 8.2c-2-.8-4-.6-5.5.6v7.6c1.5-1.2 3.5-1.4 5.5-.6z" fill="#fff"/></svg>Scripture</button></div>
@@ -5381,6 +5470,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       toast("Couldn't refresh the Testimony Wall — check your connection and try again.");
     }finally{
       if(refreshBtn) refreshBtn.classList.remove("spinning");
+      feedRerank=false;
     }
   }
   loadLivePosts();
@@ -5616,9 +5706,70 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     const weight=isVerifiedId(p.authorId)?VERIFIED_BOOST:1;
     return weight*Math.pow(0.5,ageH/FEED_HALF_LIFE_H);
   }
-  function wallFeed(){
-    return (db.posts||[]).slice().sort((x,y)=>(feedScore(y)-feedScore(x)) || ((y.createdAt||0)-(x.createdAt||0)));
+  // ---- Feed order, in the spirit of Facebook / X: a ranked mix, not one fixed list. ----
+  // Each post gets a score = freshness (halves every 24h) + a little for likes/comments + a boost for
+  // verified and followed people + a bonus if you haven't seen it yet + a small random lift that changes
+  // on every refresh. The order is then FROZEN, so the wall doesn't jump while you read it. New posts that
+  // arrive meanwhile wait behind the Refresh button ("2 new"); your own new post shows at the top at once.
+  let feedOrder=null, feedSeed=Math.floor(Math.random()*1e9), feedRerank=false, feedPending=0, feedRefreshing=false;
+  const SEEN_KEY="OBGH_seen_posts";
+  function seenSet(){ try{ return new Set(JSON.parse(localStorage.getItem(SEEN_KEY)||"[]")); }catch(e){ return new Set(); } }
+  function markSeen(){ if(!feedOrder) return; try{ const sn=seenSet(); feedOrder.slice(0,15).forEach(id=>sn.add(id)); localStorage.setItem(SEEN_KEY,JSON.stringify(Array.from(sn).slice(-300))); }catch(e){} }
+  function newFeedSeed(){ feedSeed=Math.floor(Math.random()*1e9); }
+  function seededRand(id){
+    let h=(2166136261^feedSeed)>>>0; const t=String(id);
+    for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619); }
+    h^=h>>>15; h=Math.imul(h,2246822507); h^=h>>>13;
+    return ((h>>>0)%100000)/100000;
   }
+  function rankScore(p,seen){
+    const ageH=Math.max(0,(Date.now()-(p.createdAt||0))/3600000);
+    const fresh=Math.pow(0.5,ageH/24);
+    const engage=Math.log1p((p.likes||0)+2*((p.comments||[]).length))*0.12;
+    const verified=isVerifiedId(p.authorId)?0.3:0;
+    const followed=isFollowing(p.authorId)?0.25:0;
+    const unseen=seen.has(p.id)?0:0.4;
+    return fresh+engage+verified+followed+unseen+seededRand(p.id)*0.45;
+  }
+  function rankFeed(){
+    const seen=seenSet();
+    const pool=(db.posts||[]).map(p=>({p,s:rankScore(p,seen)})).sort((a,b)=>b.s-a.s);
+    const out=[];
+    while(pool.length){
+      let k=0; const n=out.length;
+      // never show the same person three times in a row
+      if(n>=2 && out[n-1].p.authorId===out[n-2].p.authorId){ const j=pool.findIndex(x=>x.p.authorId!==out[n-1].p.authorId); if(j>0) k=j; }
+      out.push(pool.splice(k,1)[0]);
+    }
+    feedOrder=out.map(x=>x.p.id);
+  }
+  function updateRefreshBadge(){
+    const b=$("twRefresh"), l=$("twRefreshLbl"); if(!b) return;
+    b.classList.toggle("has-new",feedPending>0);
+    if(l) l.textContent=feedPending>0?(feedPending+" new"):"Refresh";
+  }
+  function wallFeed(){
+    const posts=db.posts||[];
+    if(!feedOrder||feedRerank||(feedOrder.length===0&&posts.length)) rankFeed();
+    const byId=new Map(posts.map(p=>[p.id,p]));
+    const known=feedOrder.filter(id=>byId.has(id)).map(id=>byId.get(id));
+    const inOrder=new Set(feedOrder);
+    const extra=posts.filter(p=>!inOrder.has(p.id));
+    const mine=extra.filter(p=>p.authorId==="me").sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    feedPending=extra.length-mine.length;
+    updateRefreshBadge();
+    return mine.concat(known);
+  }
+  async function refreshFeed(){
+    if(feedRefreshing) return;
+    if(!navigator.onLine){ toast("You are offline"); return; }
+    feedRefreshing=true; markSeen(); newFeedSeed(); feedOrder=null; feedRerank=true;
+    try{ await loadLivePosts(); }catch(e){}
+    feedRerank=false; renderWall();
+    try{ twBody.scrollTo({top:0,behavior:"smooth"}); }catch(e){} try{ testimonyScreen.scrollTop=0; }catch(e){}
+    feedRefreshing=false;
+  }
+  document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("#twRefresh")) refreshFeed(); });
   function avatar(b){
     if(b && b.avatar) return `<span class="bc-avatar"><img src="${esc(b.avatar)}" alt=""></span>`;
     return `<span class="bc-avatar">${esc(initials(b?.name||"?"))}</span>`;
@@ -5627,6 +5778,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     if(!requireOnline())return false;
     const a=db.account||{};
     db.believers=db.believers.filter(b=>b.id!=="me");
+    try{ window.OBGH_DB.endAdminSession(); }catch(e){}
     db.account=null; db.following=(db.following||[]).filter(()=>true);
     save();
     window.OBGH_DB.deleteAccountEverywhere({
@@ -5649,6 +5801,40 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   function pwField(id,label,ph,auto){
     return `<div class="bc-field"><label for="${id}">${label} <span class="au-req">*</span></label><div class="au-pw"><input id="${id}" type="password" maxlength="8" placeholder="${ph}" autocomplete="${auto}" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-describedby="err-${id}"><button type="button" data-pw="${id}" aria-label="Show or hide password">Show</button></div><div class="au-err" id="err-${id}" role="alert" hidden></div></div>`;
   }
+  /* ---- Phone field: country code is pre-filled from the browser; the user types the number without 0 ---- */
+  function phoneFieldHTML(id,label,required){
+    const P=window.OBGH_PHONE;
+    return `<div class="bc-field"><label for="${id}">${label}${required?' <span class="au-req">*</span>':''}</label><div class="ph-row" data-ph="${id}"><label class="ph-cc"><span class="ph-code">+256</span><svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><select class="ph-sel" aria-label="Country code">${P.list.map(c=>`<option value="${c.iso}">${esc(c.name)} (+${c.dial})</option>`).join("")}</select></label><input id="${id}" class="ph-num" type="tel" inputmode="numeric" autocomplete="tel-national" enterkeyhint="next" aria-describedby="err-${id}"></div><div class="au-err" id="err-${id}" role="alert" hidden></div></div>`;
+  }
+  function initPhoneFields(root,values){
+    const P=window.OBGH_PHONE;
+    (root||document).querySelectorAll(".ph-row").forEach(row=>{
+      const sel=row.querySelector(".ph-sel"), num=row.querySelector(".ph-num"), code=row.querySelector(".ph-code");
+      const paint=()=>{ const c=P.get(sel.value); code.textContent="+"+c.dial; num.placeholder=c.ex; num.maxLength=c.len||12; };
+      const setAll=(iso,national)=>{ sel.value=iso; paint(); num.value=P.clean(iso,national); };
+      const v=values&&values[num.id];
+      if(v){ const q=P.parse(v); setAll(q.iso,q.national); } else setAll(P.detect(),"");
+      sel.addEventListener("change",()=>{ paint(); num.value=P.clean(sel.value,num.value); });
+      num.addEventListener("input",()=>{
+        const raw=num.value;
+        if(/^\s*\+/.test(raw)){ const q=P.parse(raw); setAll(q.iso,q.national); return; }
+        let d=raw.replace(/\D/g,""); const c=P.get(sel.value);
+        if(d.startsWith(c.dial) && d.length>(c.len||12)) d=d.slice(c.dial.length);
+        num.value=P.clean(sel.value,d);
+      });
+    });
+  }
+  function readPhone(id){
+    const P=window.OBGH_PHONE, row=document.querySelector('.ph-row[data-ph="'+id+'"]');
+    if(!row) return {iso:"UG",national:"",full:"",valid:false};
+    const iso=row.querySelector(".ph-sel").value, national=P.clean(iso,row.querySelector(".ph-num").value);
+    return {iso,national,full:national?P.full(iso,national):"",valid:P.valid(iso,national)};
+  }
+  function phoneError(id){
+    const r=readPhone(id); if(!r.national) return "Please enter your phone number";
+    if(r.valid) return "";
+    const c=window.OBGH_PHONE.get(r.iso); return "Enter a valid "+c.name+" number without the 0, for example "+c.ex;
+  }
   function textField(id,label,ph,extra){
     return `<div class="bc-field"><label for="${id}">${label} <span class="au-req">*</span></label><input id="${id}" placeholder="${ph}" aria-describedby="err-${id}" ${extra||""}><div class="au-err" id="err-${id}" role="alert" hidden></div></div>`;
   }
@@ -5669,7 +5855,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
           ${textField("auName","Full name","Your full name",'name="name" autocomplete="name" autocapitalize="words" enterkeyhint="next" required')}
           ${textField("auUser","Username","e.g. johnfaith",'name="username" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="username" maxlength="20" enterkeyhint="next" required')}
           <div class="au-hint au-hint-left">3 to 20 letters, numbers, _ or .</div>
-          ${textField("auPhone","Phone number","e.g. +256 700 000000",'name="tel" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next" required')}
+          ${phoneFieldHTML("auPhone","Phone number",true)}
           <div class="au-sec">Your church</div>
           ${textField("auChurch","Church name","Your church",'name="church" autocomplete="off" autocapitalize="words" enterkeyhint="next" required')}
           ${textField("auPastor","Pastor's name","Your pastor",'name="pastor" autocomplete="off" autocapitalize="words" enterkeyhint="next" required')}
@@ -5699,7 +5885,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
         <div class="au-card">
           ${textField("auName","Full name","Your full name",'autocomplete="name"')}
           ${textField("auUser","Username","Your username",'autocapitalize="none" value="'+esc(last)+'"')}
-          ${textField("auPhone","Phone number","e.g. +256 700 000000",'type="tel" autocomplete="tel"')}
+          ${phoneFieldHTML("auPhone","Phone number",true)}
           ${textField("auPastor","Pastor's name","Your pastor")}
           ${pwField("auPass","New password","4 to 8 characters","new-password")}
           ${pwField("auPass2","Confirm new password","Type it again","new-password")}
@@ -5708,6 +5894,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
         <div class="au-links"><a href="#" data-auth="login">Back to log in</a></div>
       </div>`;
     }
+    initPhoneFields(authBody);
   }
   function openAuth(mode, after){
     closeModal();
@@ -5789,13 +5976,13 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   async function submitCreate(){
     if(!requireOnline())return;
     const val=id=>$(id).value.trim();
-    const name=val("auName"), username=cleanU($("auUser").value), phone=val("auPhone"), church=val("auChurch"), pastor=val("auPastor");
+    const name=val("auName"), username=cleanU($("auUser").value), phone=readPhone("auPhone").full, church=val("auChurch"), pastor=val("auPastor");
     const pw=$("auPass").value;
     const rules=[
       ["auPhoto", !authAvatar, "Please add your profile photo"],
       ["auName", !name, "Please enter your full name"],
       ["auUser", !username ? "Please choose a username" : (!/^[a-z0-9_.]{3,20}$/.test(username) ? "Use 3 to 20 letters, numbers, _ or ." : ""), null],
-      ["auPhone", phoneDigits(phone).length<7, "Please enter a valid phone number"],
+      ["auPhone", phoneError("auPhone"), null],
       ["auChurch", !church, "Please enter your church name"],
       ["auPastor", !pastor, "Please enter your pastor's name"],
       ["auPass", (pw.length<4||pw.length>8), "Password must be 4 to 8 characters"]
@@ -5849,9 +6036,10 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   async function submitForgot(){
     if(!requireOnline())return;
     const val=id=>$(id).value.trim();
-    const name=val("auName"), username=cleanU($("auUser").value), phone=val("auPhone"), pastor=val("auPastor");
+    const name=val("auName"), username=cleanU($("auUser").value), phone=readPhone("auPhone").full, pastor=val("auPastor");
     const pw=$("auPass").value, pw2=$("auPass2").value;
-    if(!name||!username||!phone||!pastor){toast("Please fill in all the details");return}
+    if(!name||!username||!pastor){toast("Please fill in all the details");return}
+    if(phoneError("auPhone")){ setErr("auPhone",phoneError("auPhone")); focusField("auPhone"); return; }
     if(!checkPassword(pw,pw2))return;
     const btn=$("auSubmit"); busyBtn(btn,true,"Checking…");
     const r=await window.OBGH_DB.resetPassword({ username, name, phone, pastor, password:pw });
@@ -5937,6 +6125,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     stopChatSync(); window.OBGH_DB.leavePresence();
     db.believers=db.believers.filter(b=>b.id!=="me");
     db.lastUsername=a.username;
+    try{ window.OBGH_DB.endAdminSession(); }catch(e){}
     db.account=null; db.following=[]; db.chats={}; db.currentChat=null; delete db._believerId;
     (function clear(){ const c=x=>{ x.liked=false; (x.replies||[]).forEach(c); }; (db.posts||[]).forEach(p=>{ p.liked=false; (p.comments||[]).forEach(c); }); })();
     save(); closeModal();
@@ -6167,13 +6356,14 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       </div>
       <div class="bc-field"><label>Full name</label><input id="aName" value="${esc(a.name||"")}" placeholder="Your full name"></div>
       <div class="bc-field"><label>Username</label><input id="aUser" value="${esc(a.username||"")}" placeholder="e.g. johnfaith"></div>
-      <div class="bc-field"><label>Phone number</label><input id="aPhone" type="tel" value="${esc(a.phone||"")}" placeholder="e.g. +256 700 000000"></div>
+      ${phoneFieldHTML("aPhone","Phone number",false)}
       <div class="bc-field"><label>Church name</label><input id="aChurch" value="${esc(a.church||"")}" placeholder="Your church"></div>
       <div class="bc-field"><label>Pastor's name</label><input id="aPastor" value="${esc(a.pastor||"")}" placeholder="Your pastor"></div>
       <div class="bc-field"><label>Short introduction (optional)</label><textarea id="aBio" placeholder="A short Christian introduction">${esc(a.bio||"")}</textarea></div>
       <div class="bc-modal-actions"><button class="bc-cancel" id="mCancel">Cancel</button><button class="bc-save" id="mSave">Save changes</button></div>`;
     modalBg.classList.add("open");
     history.pushState({ obghScreen: "modal" }, "", location.href);
+    initPhoneFields(modal,{aPhone:a.phone||""});
     $("mCancel").onclick=closeModal;
     $("aAvatarPick").onclick=()=>$("aAvatarFile").click();
     $("aAvatarFile").addEventListener("change",e=>{
@@ -6188,11 +6378,11 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       if(!requireOnline())return;
       const avatar=avatarData;
       const name=$("aName").value.trim(), username=$("aUser").value.trim().replace(/^@/,"").replace(/\s+/g,"").toLowerCase();
-      const phone=$("aPhone").value.trim(), church=$("aChurch").value.trim(), pastor=$("aPastor").value.trim(), bio=$("aBio").value.trim();
+      const phone=readPhone("aPhone").full, church=$("aChurch").value.trim(), pastor=$("aPastor").value.trim(), bio=$("aBio").value.trim();
       if(!avatar){toast("A profile picture is required");return}
       if(!name){toast("Full name is required");return}
       if(!username){toast("Username is required");return}
-      if(!phone){toast("Phone number is required");return}
+      if(phoneError("aPhone")){toast(phoneError("aPhone"));return}
       if(!church){toast("Church name is required");return}
       if(!pastor){toast("Pastor's name is required");return}
       const old=db.account;
@@ -7195,7 +7385,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   $("bcAccountBtn").onclick=()=>openAccountSettings();
 
   function openBelievers(){if(!requireOnline())return;if(!db.account){openAuth(null,"believers");return}db.currentTab="chats";openScreen(believerScreen);renderBelievers();loadAllBelievers();history.pushState({ obghScreen: "believers" }, "", location.href);}
-  function openWall(){if(!requireOnline())return;openScreen(testimonyScreen);renderWall();loadLivePosts();startWallPolling();history.pushState({ obghScreen: "believers" }, "", location.href);}
+  function openWall(){if(!requireOnline())return;openScreen(testimonyScreen);markSeen();newFeedSeed();feedOrder=null;feedRerank=true;renderWall();loadLivePosts();startWallPolling();history.pushState({ obghScreen: "believers" }, "", location.href);}
   window.addEventListener("popstate", (e) => {
     const state = e.state;
     if(authScreen.classList.contains("open") && (!state || !state.obghAuth)){ closeAuth(); return; }
@@ -7716,6 +7906,18 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   var nameH=function(n,verified,color){ return esc(n)+(verified?vb(color):""); };
   var badgeName=function(c){ for(var i=0;i<BADGES.length;i++) if(BADGES[i][0]===c) return BADGES[i][1]; return c?c:"Default"; };
   var FEAT={hymns:"Hymns reader",believers_connect:"Believers Connect",testimony_wall:"Testimony Wall",chat:"Chat",updates:"Updates"};
+  var fdt=function(t){ if(!t) return "-"; var d=new Date(t); return isNaN(d)?"-":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})+", "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); };
+  // Joins each community member with their believer record (phone, status, registered) so both lists show the same account details.
+  function linkAccounts(){
+    var byProfile={}; (D.bel||[]).forEach(function(b){ if(b.profile) byProfile[b.profile]=b; });
+    (D.members||[]).forEach(function(m){ var b=byProfile[m.id]; if(b){ m.phone=b.phone; m.status=b.status; m.reg=b.reg||m.reg; } });
+  }
+  // The same account rows for every user, in the same order, wherever the admin opens them.
+  function accountRows(x){
+    var has=x.profile||x.username;
+    return [["Username",x.username?"@"+esc(x.username):"None"],["Full name",esc(x.name||"-")],["Phone number",esc(x.phone||"-")],["Pastor",esc(x.pastor||"-")],["Church",esc(x.church||"-")],
+      ["Account status",esc(x.status||"-")],["Verified",has?(x.verified?vb(x.badge)+" Verified":"Not verified"):"No profile yet"],["Registered on",esc(x.reg||x.at||"-")],["Last seen",esc(x.lastSeen||"-")]];
+  }
   var fdate=function(t){ if(!t) return ""; var d=new Date(t); return isNaN(d)?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); };
   var stripMark=function(t){ return String(t||"").replace(/\s*⟦u:[^⟧]+⟧/,"").trim(); };
   var AUD=[["all","Everyone"],["admin","Admin panel only"],["verified","Verified users"],["unverified","Non-verified users"],["users","Chosen users"]];
@@ -7770,12 +7972,12 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       var res=await Promise.all([
         rows(sbc().from("believers").select("id,name,phone,pastor,status,reg_ts").order("reg_ts",{ascending:false})),
         rpc("admin_believers_overview",{p_key:adminKey}),
-        rows(sbc().from("connect_profiles").select("id,avatar_url"))]);
+        rows(sbc().from("connect_profiles").select("id,avatar_url,church,last_seen"))]);
       var pm={}; (res[1]||[]).forEach(function(p){ pm[p.believer_id]=p; });
-      var am={}; (res[2]||[]).forEach(function(p){ am[p.id]=p.avatar_url||""; });
+      var am={},pr={}; (res[2]||[]).forEach(function(p){ am[p.id]=p.avatar_url||""; pr[p.id]=p; });
       var all=res[0].map(function(b){ var p=pm[String(b.id)]||{}; return {id:b.id,name:b.name||"",phone:b.phone||"-",pastor:b.pastor||"-",at:fdate(b.reg_ts),status:b.status||"active",
-        profile:p.profile_id||null,username:p.username||"",verified:!!p.verified,badge:p.badge_color||"",avatar:p.profile_id?(am[p.profile_id]||""):""}; });
-      setA("bel",all);
+        profile:p.profile_id||null,username:p.username||"",verified:!!p.verified,badge:p.badge_color||"",avatar:p.profile_id?(am[p.profile_id]||""):"",church:p.profile_id&&pr[p.profile_id]?(pr[p.profile_id].church||"-"):"-",lastSeen:p.profile_id&&pr[p.profile_id]?fdt(pr[p.profile_id].last_seen):"-",reg:fdt(b.reg_ts)}; });
+      setA("bel",all); linkAccounts();
       ["active","suspended","banned"].forEach(function(s){ setA(s,all.filter(function(x){ return x.status===s; })); });
     },
     restricted:async function(){
@@ -7789,8 +7991,9 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     totals:async function(){ D.totals=await rpc("admin_usage_totals",{p_key:adminKey}); },
     key:async function(){ var r=await rpc("admin_key_info",{p_key:adminKey}); D.keyInfo[0].at=r&&r.updated_at?fdate(r.updated_at):"Unknown"; },
     members:async function(){
-      var d=await rows(sbc().from("connect_profiles").select("id,name,username,church,pastor,verified,badge_color,avatar_url").order("created_at",{ascending:false}));
-      setA("members",d.map(function(r){ return {id:r.id,name:r.name||"",username:r.username||"",church:r.church||"-",pastor:r.pastor||"-",verified:!!r.verified,badge:r.badge_color||"",avatar:r.avatar_url||""}; }));
+      var d=await rows(sbc().from("connect_profiles").select("id,name,username,church,pastor,verified,badge_color,avatar_url,last_seen,created_at").order("created_at",{ascending:false}));
+      setA("members",d.map(function(r){ return {id:r.id,name:r.name||"",username:r.username||"",church:r.church||"-",pastor:r.pastor||"-",verified:!!r.verified,badge:r.badge_color||"",avatar:r.avatar_url||"",lastSeen:fdt(r.last_seen),reg:fdt(r.created_at),phone:"-",status:"active"}; }));
+      linkAccounts();
     },
     posts:async function(){
       var res=await Promise.all([
@@ -7828,7 +8031,6 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       safe(RL.bel(),"believers"),
       safe(RL.restricted(),"restricted"),
       safe(RL.deleted(),"deleted accounts"),
-      safe(RL.key(),"admin key"),
       safe(RL.totals(),"downloads"),
       safe(RL.members(),"members"),
       safe(RL.posts().then(RL.pcom),"community"),
@@ -7848,8 +8050,8 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   /* ---------- section definitions ---------- */
   var believerR=["bel","restricted","deleted","members"];
   function believerTab(k,l){ return {k:k,l:l,items:D[k],r:believerR,
-    card:function(x){ return {t:x.name,th:nameH(x.name,x.verified,x.badge),s:x.phone+" · "+x.pastor+(x.username?" · @"+x.username:""),pic:x.avatar,ini:inits(x.name),round:1}; },
-    detail:function(x){ var r=[["Phone",esc(x.phone)],["Pastor",esc(x.pastor)],["Joined",x.at],["Profile",x.username?"@"+esc(x.username):"None"],["Status",esc(x.status)]]; if(x.profile){ r.push(["Verified",x.verified?vb(x.badge)+" Verified":"Not verified"]); r.push(["Badge colour",badgeName(x.badge)]); } return r; },
+    card:function(x){ return {t:x.name,th:nameH(x.name,x.verified,x.badge),s:(x.username?"@"+x.username+" · ":"")+x.phone+" · "+x.pastor,pic:x.avatar,ini:inits(x.name),round:1}; },
+    detail:function(x){ var r=accountRows(x); if(x.profile) r.push(["Badge colour",badgeName(x.badge)]); return r; },
     actions:function(x){
       var a=[],setStatus=function(to,msg){ return async function(x){ fail(await sbc().from("believers").update({status:to}).eq("id",x.id)); return msg; }; };
       if(x.profile){
@@ -7861,6 +8063,15 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       a.push({l:"Delete and block from registering again",c:"danger",ask:"Delete "+x.name+" and block them from registering again? Their profile, posts and comments are removed too.",
         run:async function(x){ await rpc("admin_delete_believer",{p_key:adminKey,p_believer:x.id,p_reason:"Deleted by admin"}); return x.name+" deleted and blocked"; }});
       return a; }}; }
+  var SEC_IC={
+    songs:'<svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12M9 10l10-2"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>',
+    updates:'<svg viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>',
+    believers:'<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+    community:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.300 2.700-6 6-6s6 2.700 6 6"/><circle cx="17" cy="9" r="2.500"/><path d="M16 14.200c3 .1 5 2.200 5 5.300"/></svg>',
+    safety:'<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2 4 2 4H5"/></svg>',
+    notify:'<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21a2 2 0 0 0 4 0"/></svg>',
+    activity:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
+  };
   var SEC=[
    {k:"songs",name:"Hymns",title:"Hymns & Songs",desc:"The hymn book in every language",tabs:[
      {k:"songs",l:"Songs",items:D.songs,r:["songs"],filter:{k:"lang",vals:LANGS.map(function(l){return l[1];})},
@@ -7907,14 +8118,11 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       card:function(x){ return {t:"@"+x.username,s:x.name+" · "+x.reason+" · "+x.at,p:x.restored?pill("Allowed back","ok"):pill("Blocked","warn")}; },
       detail:function(x){ return [["Username","@"+esc(x.username)],["Name",esc(x.name)],["Phone",esc(x.phone)],["Reason",esc(x.reason)],["Deleted",x.at]]; },
       actions:function(x){ return x.restored?[]:[{l:"Allow back",run:async function(x){ await rpc("admin_allow_back",{p_key:adminKey,p_id:x.id}); return "@"+x.username+" can register again"; }}]; }},
-     {k:"key",l:"Admin key",items:D.keyInfo,r:["key"],
-      card:function(){ return {t:"Admin access key",s:"Last changed "+(D.keyInfo[0].at||"-"),av:"K"}; },
-      detail:function(){ return [["Last changed",esc(D.keyInfo[0].at||"-")],["Note","The key itself is never shown."]]; },
-      actions:function(){ return [{l:"Change admin key",note:"Type the new key (at least 6 characters)",pw:1,run:async function(x,n){ if(n.length<6) throw new Error("Use at least 6 characters"); await rpc("admin_change_key",{p_key:adminKey,p_new:n}); adminKey=n; return "Key changed"; }}]; }}]},
+     ]},
    {k:"community",name:"Community",title:"Connect Community",desc:"Members, testimonies, comments",stats:function(){ return [["Members",D.members.length],["Posts",D.posts.length],["Verified",D.members.filter(function(m){return m.verified;}).length]]; },tabs:[
      {k:"members",l:"Members",items:D.members,r:["members","bel"],
       card:function(x){ return {t:x.name,th:nameH(x.name,x.verified,x.badge),s:"@"+x.username+" · "+x.church,pic:x.avatar,ini:inits(x.name),round:1}; },
-      detail:function(x){ return [["Username","@"+esc(x.username)],["Church",esc(x.church)],["Pastor",esc(x.pastor)],["Verified",x.verified?vb(x.badge)+" Verified":"Not verified"],["Badge colour",badgeName(x.badge)]]; },
+      detail:function(x){ var r=accountRows(x); r.push(["Badge colour",badgeName(x.badge)]); return r; },
       actions:function(x){ return [{l:x.verified?"Remove verified badge":"Give verified badge",run:async function(x){ await rpc("admin_set_verified",{p_key:adminKey,p_profile:x.id,p_verified:!x.verified}); return "Saved"; }}]; }},
      {k:"posts",l:"Posts",items:D.posts,r:["posts","pcom","follows"],
       card:function(x){ return {t:x.who,s:x.text+" · "+x.likes+" likes"}; },
@@ -7970,7 +8178,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   css.textContent+=".ad-pill.ok{background:#dcfce7;color:#166534}.ad-card:disabled{opacity:.6}"+
   ".ad-row>.ad-av{flex:none}.ad-av{overflow:hidden;flex:none}.ad-av.pic,.ad-av.round{width:54px;height:54px;font-size:18px}.ad-av.round{border-radius:50%}.ad-av img{width:100%;height:100%;aspect-ratio:1/1;object-fit:cover;object-position:center;display:block}.ad-nb{display:inline-block;width:1em;height:1em;vertical-align:-.15em;margin-left:.3em;flex:none}"+
   ".ad-th{width:100%;max-height:230px;object-fit:cover;border-radius:12px;display:block;cursor:zoom-in;background:rgba(120,120,140,.15)}.ad-kv>span:last-child{flex:1;min-width:0;word-break:break-word}"+
-  ".ad-hero{display:flex;align-items:center;gap:12px;margin-bottom:6px}.ad-hero h3{margin:0;flex:1;min-width:0}.ad-hero .ad-av{width:60px;height:60px;font-size:20px}"+
+  ".ad-ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}.ad-ic{display:flex;align-items:center;justify-content:center}.ad-hero{display:flex;align-items:center;gap:12px;margin-bottom:6px}.ad-hero h3{margin:0;flex:1;min-width:0}.ad-hero .ad-av{width:60px;height:60px;font-size:20px}"+
   ".ad-lb{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center}.ad-lb.on{display:flex}.ad-lb img{max-width:100%;max-height:100%;object-fit:contain;touch-action:pinch-zoom}.ad-lb .ad-ib{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px}"+
   ".ad-total{text-align:center}.ad-total b{display:block;font-size:38px;line-height:1.15;color:#1E3FAE}";
   document.head.appendChild(css);
@@ -7994,7 +8202,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     fail(await sbc().storage.from("media").upload(path,blob,{contentType:blob.type||"image/jpeg",upsert:false}));
     var g=await sbc().storage.from("media").getPublicUrl(path); return g.data.publicUrl; }
   function curSec(){ return SEC.filter(function(s){ return s.k===st.sec; })[0]; }
-  function errText(e){ var m=(e&&e.message)||"Something went wrong"; if(/unauthorized/i.test(m)){ adminKey=""; return "The admin key was not accepted. Close and open Admin again."; } return m; }
+  function errText(e){ var m=(e&&e.message)||"Something went wrong"; if(/unauthorized/i.test(m)){ adminKey=""; return "Your admin session ended. Log out and log in again to open Admin."; } return m; }
 
   function drawNav(){
     var h='<button class="ad-chip '+(st.sec==="home"?"on":"")+'" data-s="home">Overview</button>'+SEC.map(function(s){ return '<button class="ad-chip '+(st.sec===s.k?"on":"")+'" data-s="'+s.k+'">'+s.name+'</button>'; }).join("");
@@ -8007,7 +8215,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   function home(){
     var open=D.reports.filter(function(r){return r.status==="open";}).length;
     var h='<div class="ad-stats">'+[["Hymns",D.songs.length],["Believers",D.bel.length],["Downloads",D.totals?D.totals.downloads:"-"],["Open reports",open],["Updates",D.updates.length]].map(function(a){ return '<div class="ad-stat"><b>'+a[1]+'</b><span>'+a[0]+'</span></div>'; }).join("")+'</div>';
-    h+=SEC.map(function(s){ return '<button class="ad-card" data-s="'+s.k+'"><div class="ad-row"><div class="ad-av">'+esc(s.name.slice(0,2))+'</div><div><b>'+esc(s.title)+'</b><div class="ad-sub">'+esc(s.desc)+'</div></div><span>&#10095;</span></div></button>'; }).join("");
+    h+=SEC.map(function(s){ return '<button class="ad-card" data-s="'+s.k+'"><div class="ad-row"><div class="ad-av ad-ic">'+(SEC_IC[s.k]||esc(s.name.slice(0,2)))+'</div><div><b>'+esc(s.title)+'</b><div class="ad-sub">'+esc(s.desc)+'</div></div><span>&#10095;</span></div></button>'; }).join("");
     return h+'<button class="ad-btn ghost" data-do="refresh">Refresh data</button><div class="ad-sub" style="text-align:center;margin-top:6px">Live data from your database.</div>';
   }
   function activity(){
@@ -8193,22 +8401,19 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   });
 
   /* ---------- opening, the key gate and closing ---------- */
-  function askKey(){
-    sheet('<h3 style="margin:0 0 6px">Admin key</h3><div class="ad-sub">Type the admin key to open the console.</div><input class="ad-in" type="password" id="adKey" autocomplete="off" placeholder="Admin key"><button class="ad-btn" id="adKeyGo">Unlock</button><button class="ad-btn ghost" id="adKeyNo">Cancel</button>');
-    var inp=$("adKey"); setTimeout(function(){ try{ inp.focus(); }catch(e){} },300);
-    var go=async function(){
-      var v=inp.value; if(!v){ toast("Type the key first"); return; }
-      if(busy) return; busy=true; $("adKeyGo").textContent="Checking…";
-      try{
-        var ok=await rpc("admin_key_ok",{p_key:v});
-        if(ok===true){ adminKey=v; locked=false; sheet(null); busy=false; loadAll(); return; }
-        toast("That key is not correct"); inp.value="";
-      }catch(e){ toast("Could not check the key. Check your connection."); }
-      var g=$("adKeyGo"); if(g) g.textContent="Unlock"; busy=false;
-    };
-    $("adKeyGo").onclick=go;
-    inp.onkeydown=function(e){ if(e.key==="Enter") go(); };
+  function needLogin(){
+    sheet('<h3 style="margin:0 0 6px">One quick step</h3><div class="ad-sub">Admin now opens with your own account, with no key. To switch it on for this phone, log out and log in again once as @'+esc(me())+'.</div><button class="ad-btn" id="adKeyNo">OK</button>');
     $("adKeyNo").onclick=function(){ history.back(); };
+  }
+  async function unlock(){
+    var t=""; try{ t=localStorage.getItem("OBGH_admin_token")||""; }catch(e){}
+    if(!t){ needLogin(); return; }
+    try{
+      var ok=await rpc("admin_key_ok",{p_key:t});
+      if(ok===true){ adminKey=t; locked=false; loadAll(); return; }
+    }catch(e){ toast("Could not open Admin. Check your connection."); history.back(); return; }
+    try{ localStorage.removeItem("OBGH_admin_token"); }catch(e){}
+    needLogin();
   }
   function open(){
     if(!isAdmin()) return;
@@ -8216,7 +8421,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     locked=true; busy=false; draw();
     scr.classList.add("open"); scr.setAttribute("aria-hidden","false"); document.body.style.overflow="hidden";
     history.pushState({obghScreen:"admin"},"",location.href);
-    askKey();
+    unlock();
   }
   function close(){ sheet(null); adminKey=""; locked=false; busy=false; scr.classList.remove("open"); scr.setAttribute("aria-hidden","true"); document.body.style.overflow=""; }
   $("adBack").onclick=function(){ history.back(); };

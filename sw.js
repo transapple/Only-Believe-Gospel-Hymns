@@ -4,12 +4,12 @@
    - Images and voice notes from Supabase storage are kept for offline use
    - Shows admin notifications (web push) even when the app is closed
    Bump VERSION whenever you want every phone to re-download everything. */
-const VERSION = 'v8';
+const VERSION = 'v10';
 const SHELL = 'obgh-shell-' + VERSION;
 const MEDIA = 'obgh-media-v1';
 const MEDIA_LIMIT = 400;
 const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-const SHELL_URLS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', SUPABASE_LIB];
+const SHELL_URLS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './badge-96.png', SUPABASE_LIB];
 
 async function precacheShell() {
   const cache = await caches.open(SHELL);
@@ -150,7 +150,7 @@ self.addEventListener('push', (e) => {
     self.registration.showNotification(d.title || 'Only Believe Gospel Hymns', {
       body: d.body || '',
       icon: './icon-192.png',
-      badge: './icon-192.png',
+      badge: './badge-96.png',
       data: d.data || {}
     }),
     // Marks the app icon on the home screen while the app is closed (where supported)

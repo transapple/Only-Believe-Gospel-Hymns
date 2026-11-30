@@ -85,14 +85,6 @@
   #pgGate .pg-install:focus-visible,#pgGate .pg-continue:focus-visible{outline:calc(3 * var(--u)) solid #fff;outline-offset:calc(3 * var(--u));}
   #pgGate .pg-msg{margin:calc(14 * var(--u)) 0 0;font-size:calc(calc(13 * var(--u)) / var(--fs));line-height:1.5;color:rgba(255,255,255,.92);max-width:86vw;}
   @media (max-height:520px){#pgGate .pg-name{margin-bottom:calc(24 * var(--u));}#pgGate .pg-logo{width:calc(96 * var(--u));height:calc(96 * var(--u));}}
-
-/* ===== In-app splash: logo 10px higher, name + tagline under it ===== */
-#obSplash{position:fixed;inset:0;z-index:2147482000;background:#F3F4F9;transition:opacity .45s ease;display:flex;align-items:center;justify-content:center}
-#obSplash.out{opacity:0;pointer-events:none}
-#obSplash .sp-box{position:static;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 16px;margin-top:calc(-1 * env(safe-area-inset-top,0px))}
-#obSplash .sp-logo{width:calc(240 * var(--u));height:calc(240 * var(--u));border-radius:50%;object-fit:contain;display:block}
-#obSplash .sp-name{margin-top:calc(22 * var(--u));font:800 calc(calc(23 * var(--u)) / var(--fs)) Georgia,"Times New Roman",serif;letter-spacing:.3px;color:#1E3FAE}
-#obSplash .sp-tag{margin-top:calc(8 * var(--u));font:italic 600 calc(calc(17 * var(--u)) / var(--fs)) "Brush Script MT","Segoe Script","Snell Roundhand","Apple Chancery",cursive;color:#B8860B;letter-spacing:.4px}
   :root{
     --blue:#1E3FAE;
     --blue-2:#16307F;
@@ -914,19 +906,6 @@
     <p id="pgMsg" class="pg-msg" role="status" aria-live="polite" hidden></p>
   </div>
 </div>
-<div id="obSplash" aria-hidden="true"><div class="sp-box"><img class="sp-logo" alt=""><div class="sp-name">Only Believe Gospel Hymns</div><div class="sp-tag">Echoes of Heavenly Chorus</div></div></div>
-<script>
-(function(){
-  var sp=document.getElementById("obSplash"); if(!sp) return;
-  var src=document.querySelector("#pgGate .pg-logo"); if(src) sp.querySelector(".sp-logo").src=src.src;
-  if(document.documentElement.classList.contains("pg-on")){ sp.remove(); return; }
-  var t0=Date.now(), gone=false;
-  function hide(){ if(gone) return; gone=true; sp.classList.add("out"); setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); },500); }
-  function done(){ var w=Math.max(0,3500-(Date.now()-t0)); setTimeout(hide,w); }
-  if(document.readyState==="complete") done(); else window.addEventListener("load",done);
-  setTimeout(hide,5000);
-})();
-</script>
 <script>
 (function(){
   var root = document.documentElement;
@@ -1576,18 +1555,8 @@
       <section class="ug-sec"><div class="ug-n">10</div><div class="ug-b"><h4>Recent activities</h4><p>Under <b>More</b>, My Recent Activities keeps your last 30 actions with the day and time of each one. Tap an entry to go straight back to it.</p></div></section>
       <section class="ug-sec"><div class="ug-n">11</div><div class="ug-b"><h4>Settings</h4><p>Choose your default hymn language, your reading theme, and the default text size for every hymn you open.</p></div></section>
       <section class="ug-sec"><div class="ug-n">12</div><div class="ug-b"><h4>Install and offline use</h4><p>You can add the app to your home screen from your browser menu, or with the install button when it appears. Hymns you have opened stay available when your phone is offline. Believers Connect, Updates and notifications need an internet connection.</p></div></section>
-      <section class="ug-sec"><div class="ug-n">13</div><div class="ug-b"><h4>Styling your text</h4><p>You can style words in testimonies, comments and chats, like WhatsApp. Type the marks around your words, or select words and tap the style buttons above the testimony box.</p><ul>
-<li><b>Heading</b> (big and bold): put a hash on both sides.<span class="ug-ex">#God is faithful#</span></li>
-<li><b>Bold</b>: put a star on both sides.<span class="ug-ex">*Praise the Lord*</span></li>
-<li><b>Italic</b>: put an underscore on both sides.<span class="ug-ex">_He is able_</span></li>
-<li><b>Strikethrough</b>: put a tilde on both sides.<span class="ug-ex">~my old fear~</span></li>
-<li><b>Highlight</b>: put two equal signs on both sides.<span class="ug-ex">==Never forget this==</span></li>
-<li><b>Mono</b>: put a backtick on both sides, or three for a block.<span class="ug-ex">`John 3:16`</span></li>
-<li><b>Quote</b>: start the line with a greater-than sign and a space.<span class="ug-ex">&gt; The Lord is my shepherd</span></li>
-<li><b>Bullet</b>: start the line with a dash and a space.<span class="ug-ex">- Healing</span></li>
-<li><b>Divider line</b>: write three dashes alone on a line.<span class="ug-ex">---</span></li></ul><p>Close every mark, and do not leave a space just inside it. A heading on its own line becomes a title, 2 sizes bigger than the rest of the text.</p></div></section>
-      <section class="ug-sec"><div class="ug-n">14</div><div class="ug-b"><h4>Help and feedback</h4><p>Open <b>Contact Us</b> under More to call our support line on MTN or Airtel. If something is not working, use <b>Report a Problem</b> under More and describe what happened.</p></div></section>
-      <section class="ug-sec ug-last"><div class="ug-n">15</div><div class="ug-b"><h4>Acknowledgement</h4><p>Read how this app came to be and who we thank.</p><button type="button" class="ack-link" id="guideAckLink">Read the Acknowledgement</button></div></section>
+      <section class="ug-sec"><div class="ug-n">13</div><div class="ug-b"><h4>Help and feedback</h4><p>Open <b>Contact Us</b> under More to call our support line on MTN or Airtel. If something is not working, use <b>Report a Problem</b> under More and describe what happened.</p></div></section>
+      <section class="ug-sec ug-last"><div class="ug-n">14</div><div class="ug-b"><h4>Acknowledgement</h4><p>Read how this app came to be and who we thank.</p><button type="button" class="ack-link" id="guideAckLink">Read the Acknowledgement</button></div></section>
     </div>
   </div>
 
@@ -1818,23 +1787,19 @@ window.OBGH_DB = (function(){
     return { list:C, get:iso=>byIso[iso], detect, clean, valid, parse, full, variants };
   })();
   async function isRestricted({ phone, name, device }){
-    let query = sb.from("restricted").select("id").limit(1);
-    const parts = [];
-    if(phone) window.OBGH_PHONE.variants(phone).forEach(v=>parts.push(`phone.eq.${v}`));
-    if(name) parts.push(`name.eq.${name}`);
-    if(device) parts.push(`device.eq.${device}`);
-    if(!parts.length) return false;
-    const { data, error } = await query.or(parts.join(","));
-    if(error){ console.error("OBGH_DB.isRestricted", error); return false; }
-    return (data||[]).length > 0;
+    const phones = phone ? window.OBGH_PHONE.variants(phone) : [];
+    if(!phones.length && !name && !device) return false;
+    const r = await rpc("believer_is_restricted", { p_phones:phones, p_name:name||null, p_device:device||null });
+    if(!r.ok) return false;
+    return r.data === true;
   }
   async function registerBeliever({ name, phone, pastor }){
     const device = deviceId();
     const restricted = await isRestricted({ phone, name, device });
     if(restricted) return { blocked:true };
-    const { data, error } = await sb.from("believers").insert({ name, phone, pastor, device }).select().single();
-    if(error){ console.error("OBGH_DB.registerBeliever", error); return { blocked:false, error }; }
-    return { blocked:false, believer:data };
+    const r = await rpc("believer_signup", { p_name:name, p_phone:phone, p_pastor:pastor, p_device:device });
+    if(!r.ok || !r.data){ console.error("OBGH_DB.registerBeliever", r.error); return { blocked:false, error:r.error||new Error("signup failed") }; }
+    return { blocked:false, believer:r.data };
   }
   async function upsertConnectProfile({ id, name, username, church, pastor, bio, avatarUrl }){
     const row = { name, username, church, pastor, bio };
@@ -2045,7 +2010,7 @@ window.OBGH_DB = (function(){
       try{ await sb.from("account_deletions").insert({ username:username||null, name:name||null, phone:phone||null, pastor:pastor||null, device:device||null, reason:reason||"self-deleted" }); }catch(e){ console.error("OBGH_DB.logDeletion", e); }
       if(believerId){
         await sb.from("restricted").insert({ name:name||null, phone:phone||null, pastor:pastor||null, device:device||null, reason:reason||"self-deleted" });
-        await sb.from("believers").delete().eq("id", believerId);
+        await rpc("believer_self_delete", { p_id:believerId });
       }
       if(connectProfileId){
         await sb.from("connect_profiles").delete().eq("id", connectProfileId);
@@ -2189,8 +2154,8 @@ window.OBGH_DB = (function(){
   // Keeps the private registration row in step when the profile is edited (best-effort).
   async function updateBelieverRecord({ id, name, phone, pastor }){
     if(!id) return false;
-    const { error } = await sb.from("believers").update({ name, phone, pastor }).eq("id", id);
-    if(error){ console.error("OBGH_DB.updateBelieverRecord", error); return false; }
+    const r = await rpc("believer_update_details", { p_id:id, p_name:name, p_phone:phone, p_pastor:pastor });
+    if(!r.ok){ console.error("OBGH_DB.updateBelieverRecord", r.error); return false; }
     return true;
   }
   // Undo a half-finished sign-up without marking the person as restricted.
@@ -5294,47 +5259,6 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
 @media (prefers-reduced-motion: reduce){.bottom-nav .nav-tab[data-tab="hymns"] .nav-tab-icon{animation:none;}}
 .bottom-nav .nav-tab[data-tab="hymns"] .nav-tab-icon .vector-icon{width:calc(28 * var(--u)) !important;height:calc(28 * var(--u)) !important;}
 .bottom-nav .nav-tab[data-tab="hymns"] .nav-tab-label{font-size:calc(calc(12 * var(--u)) / var(--fs)) !important;}
-/* ===== Follow button 10px smaller; tags start from the left ===== */
-.tw-follow,.tw-follow.following,.tw-post-head .tw-follow,.tw-post-head .tw-follow.following{box-sizing:border-box !important;width:80px !important;min-width:80px !important;height:24px !important;padding:0 !important;display:inline-flex !important;align-items:center;justify-content:center;white-space:nowrap;text-align:center;flex:none;font-size:12px !important;line-height:1 !important}
-.tw-tags{justify-content:flex-start !important;align-items:center}
-.tw-tags .tw-tag,.tw-tags .tw-tag:only-child,.tw-tags .tw-tag-hymn:only-child,.tw-tags .tw-tag-bible:only-child{flex:0 1 auto !important;margin-left:0 !important;margin-right:0 !important;max-width:calc(50% - calc(3 * var(--u)))}
-
-/* ===== Private chat redesign (WhatsApp style) ===== */
-#chatBack{display:none !important}
-#chatScreen .bc-header{padding-left:calc(12 * var(--u));background:linear-gradient(135deg,#1E3FAE,#16307F);border-bottom:0}
-#chatScreen .bc-title,#chatScreen .bc-title *{color:#fff}
-#chatScreen .bc-sub-status,#chatScreen .bc-sub{color:rgba(255,255,255,.8)}
-#chatScreen .bc-sub-status.online{color:#8bf0b4}
-#chatScreen .bc-chat-headrow .bc-avatar{width:calc(44 * var(--u));height:calc(44 * var(--u));border:calc(2 * var(--u)) solid rgba(255,255,255,.7)}
-#chatBody.bc-chat-window{display:flex;flex-direction:column;padding:0 !important;overflow:hidden;
-  background-color:#e7edf8;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cg fill='none' stroke='%231E3FAE' stroke-opacity='.07' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M18 8v16M11 15h14'/%3E%3Cpath d='M54 44v16M47 51h14'/%3E%3C/g%3E%3Ccircle cx='54' cy='14' r='2' fill='%23E8AC2E' fill-opacity='.18'/%3E%3Ccircle cx='16' cy='52' r='2' fill='%23E8AC2E' fill-opacity='.18'/%3E%3C/svg%3E"),linear-gradient(180deg,#e9effa 0%,#dfe8f7 55%,#e8e4f4 100%)}
-#chatBody #chatMessages{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(10 * var(--u)) calc(10 * var(--u)) calc(8 * var(--u));display:flex;flex-direction:column}
-#chatBody #chatMessages>.bc-empty{margin:auto;background:rgba(255,255,255,.75);border-radius:calc(14 * var(--u));padding:calc(12 * var(--u))}
-#chatBody .bc-msg-row{margin:calc(2 * var(--u)) 0}
-#chatBody .bc-msg-row .bc-chat-bubble{max-width:82%;border-radius:calc(14 * var(--u)) calc(14 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u));background:#fff;border:0;box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.14);padding:calc(7 * var(--u)) calc(10 * var(--u)) calc(5 * var(--u))}
-#chatBody .bc-msg-row.mine .bc-chat-bubble,#chatBody .bc-msg-row .bc-chat-bubble.mine{border-radius:calc(14 * var(--u)) calc(14 * var(--u)) calc(4 * var(--u)) calc(14 * var(--u));background:linear-gradient(135deg,#d6e2ff,#cbd8fb);box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.16)}
-#chatBody .bc-chat-compose{flex:none;position:static;margin:0;border:0;background:#f0f2f8;padding:calc(7 * var(--u)) calc(8 * var(--u)) calc(calc(7 * var(--u)) + env(safe-area-inset-bottom,0px));align-items:center;gap:calc(8 * var(--u))}
-#chatBody .bc-chat-compose input{background:#fff;border:0;box-shadow:0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(22,48,127,.12);padding:calc(12 * var(--u)) calc(16 * var(--u));font-size:calc(calc(15 * var(--u)) / var(--fs))}
-#chatBody .bc-chat-compose button{flex:none;width:calc(44 * var(--u));height:calc(44 * var(--u));background:linear-gradient(135deg,#1E3FAE,#2c56d6)}
-
-/* ===== Post text +2px and WhatsApp-style formatting ===== */
-.tw-text,.tw-full-text{font-size:calc(calc(16 * var(--u)) / var(--fs)) !important}
-.tw-text b,.tw-full-text b,.tw-comment-text b,.bc-chat-bubble b{font-weight:800}
-.tw-text s,.tw-full-text s,.tw-comment-text s,.bc-chat-bubble s{opacity:.75}
-.ft-code{font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(30,63,174,.09);border-radius:calc(5 * var(--u));padding:0 calc(5 * var(--u));font-size:.92em}
-.ft-block{display:block;font-family:ui-monospace,Menlo,Consolas,monospace;background:rgba(30,63,174,.08);border-radius:calc(8 * var(--u));padding:calc(8 * var(--u)) calc(10 * var(--u));margin:calc(4 * var(--u)) 0;font-size:.92em;white-space:pre-wrap}
-.ft-quote{display:block;border-left:calc(3 * var(--u)) solid #1E3FAE;background:rgba(30,63,174,.07);border-radius:0 calc(6 * var(--u)) calc(6 * var(--u)) 0;padding:calc(2 * var(--u)) calc(9 * var(--u));margin:calc(2 * var(--u)) 0;color:var(--ink-soft)}
-.ft-li{display:block;padding-left:calc(4 * var(--u))}
-
-.ft-h{display:block;font-weight:800 !important;font-size:calc(calc(18 * var(--u)) / var(--fs)) !important;line-height:1.35;color:var(--blue-2);margin:calc(2 * var(--u)) 0}
-.ft-h.ft-h-in{display:inline}
-.ft-mark{background:#ffe066;color:#1A1D2E;border-radius:calc(4 * var(--u));padding:0 calc(3 * var(--u))}
-.ft-hr{display:block;height:calc(2 * var(--u));background:linear-gradient(90deg,transparent,#c9d2ee,transparent);margin:calc(8 * var(--u)) 0}
-.bc-chat-bubble .ft-h{color:inherit;font-size:calc(calc(16 * var(--u)) / var(--fs))}
-.ug-ex{display:block;background:rgba(30,63,174,.07);border-radius:8px;padding:6px 9px;margin:4px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em;word-break:break-word}
-.cp-preview{margin:calc(6 * var(--u)) 0;padding:calc(9 * var(--u)) calc(12 * var(--u));border:calc(1 * var(--u)) dashed #b9c4ea;background:#f6f8ff;border-radius:calc(12 * var(--u));font-size:calc(calc(16 * var(--u)) / var(--fs));line-height:1.55;white-space:pre-wrap;word-break:break-word;max-height:calc(150 * var(--u));overflow:auto}
-.cp-preview::before{content:"Preview";display:block;font-size:calc(calc(10.5 * var(--u)) / var(--fs));font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-soft);margin-bottom:calc(3 * var(--u))}
 </style>
 
 <!-- Believers Connect / Testimony Wall -->
@@ -5387,25 +5311,6 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   const KEY = "OBGH_believers_connect_v1";
   const $ = id => document.getElementById(id);
   const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  window.OBGH_fmtText=function(x){ return fmtText(x); };
-  // WhatsApp-style text styling: *bold*  _italic_  ~strikethrough~  `mono`  ```block```  "> quote"  "- bullet"
-  // Text is HTML-escaped first, so nothing typed can inject markup.
-  function fmtText(src){
-    let t=esc(src).replace(/&#39;/g,"\u0003"), hold=[];
-    const keep=h=>{ hold.push(h); return "\u0001"+(hold.length-1)+"\u0002"; };
-    t=t.replace(/```([\s\S]+?)```/g,(m,c)=>keep('<code class="ft-block">'+c.replace(/^\n+|\n+$/g,"")+'</code>'));
-    t=t.replace(/`([^`\n]+)`/g,(m,c)=>keep('<code class="ft-code">'+c+'</code>'));
-    const wrap=(ch,tag)=>{ const e=ch.replace(/[*_~]/g,"\\$&"); t=t.replace(new RegExp("(^|[\\s(>\u0002])"+e+"(?=\\S)([^\\n]*?\\S)"+e+"(?=$|[\\s.,!?;:)\\u0001])","g"),(m,a,c)=>a+"<"+tag+">"+c+"</"+tag+">"); };
-    wrap("*","b"); wrap("_","i"); wrap("~","s");
-    t=t.replace(/(^|[\s(>\u0002])==(?=\S)([^\n]*?\S)==(?=$|[\s.,!?;:)\u0001])/g,(m,a,c)=>a+'<mark class="ft-mark">'+c+'</mark>');
-    t=t.replace(/(^|\n)[ \t]*#(?=\S)([^#\n]*?\S)#[ \t]*(?:\n|$)/g,(m,a,c)=>a+'<span class="ft-h">'+c+'</span>');
-    t=t.replace(/(^|[\s>])#(?=\S)([^#\n]*?\S)#(?=$|[\s.,!?;:)])/g,(m,a,c)=>a+'<span class="ft-h ft-h-in">'+c+'</span>');
-    t=t.replace(/^-{3,}(?:\n|$)/gm,'<span class="ft-hr"></span>');
-    t=t.replace(/^&gt; ?(.*)(?:\n|$)/gm,'<span class="ft-quote">$1</span>');
-    t=t.replace(/^[-•] (.*)(?:\n|$)/gm,'<span class="ft-li">•&nbsp;$1</span>');
-    return t.replace(/\u0001(\d+)\u0002/g,(m,i)=>hold[+i]).replace(/\u0003/g,"&#39;");
-  }
-
   const now = ()=>Date.now();
   const uid = p => (p||"id")+"_"+now().toString(36)+"_"+Math.random().toString(36).slice(2,7);
   const initials = n => String(n||"?").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();
@@ -5652,7 +5557,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
         ${avatar(cb||{name:d.name})}
         <div class="tw-comment-content">
           <div class="tw-comment-meta"><div class="tw-comment-name">${nameBadge(d.name,cb||d.authorId)}<span class="bc-meta" style="display:block;margin-top:calc(1 * var(--u))">@${esc(d.username)}</span></div></div>
-          ${editing?`<div class="tw-edit-box"><textarea id="edit-ta-${esc(d.id)}">${esc(d.text)}</textarea><div class="tw-reply-actions"><button class="tw-reply-cancel" data-cancel-edit="${esc(d.id)}" type="button">Cancel</button><button class="bc-save" data-save-edit="${esc(d.id)}" type="button">Save</button></div></div>`:`<div class="tw-comment-text">${fmtText(d.text)}</div>`}
+          ${editing?`<div class="tw-edit-box"><textarea id="edit-ta-${esc(d.id)}">${esc(d.text)}</textarea><div class="tw-reply-actions"><button class="tw-reply-cancel" data-cancel-edit="${esc(d.id)}" type="button">Cancel</button><button class="bc-save" data-save-edit="${esc(d.id)}" type="button">Save</button></div></div>`:`<div class="tw-comment-text">${esc(d.text)}</div>`}
           <div class="tw-comment-tools">
             <button class="tw-comment-tool ${d.liked?"active":""}" data-comment-like="${esc(d.id)}" type="button">♥ ${d.likes||0}</button>
             <button class="tw-comment-tool" data-comment-reply="${esc(d.id)}" type="button">Reply</button>
@@ -5728,7 +5633,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       ${p.image?`<img class="tw-media" style="width:100%;height:auto;max-height:calc(280 * var(--u));margin-bottom:calc(10 * var(--u))" src="${esc(p.image)}" alt="Shared spiritual content" data-open-image="${esc(p.id)}">`:""}
       <h3>${esc(b.name)}'s testimony</h3>
       <div class="bc-meta" style="margin-bottom:calc(10 * var(--u))">@${esc(b.username)} • ${fmt(p.createdAt)}</div>
-      <div class="tw-full-text">${fmtText(p.text)}</div>
+      <div class="tw-full-text">${esc(p.text)}</div>
       ${p.verse?`<div class="tw-verse">📖 ${esc(p.verse)}</div>`:""}
       <div class="bc-modal-actions"><button class="bc-cancel" id="mCancel">Close</button></div>`;
     modalBg.classList.add("open");
@@ -5763,12 +5668,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   }
   function stopWallPolling(){ if(wallPollTimer){ clearInterval(wallPollTimer); wallPollTimer=null; } }
   document.addEventListener("visibilitychange", () => {
-    if(document.visibilityState==="visible" && testimonyScreen.classList.contains("open") && navigator.onLine){
-      // app reopened from the background: rearrange the wall again with fresh content
-      markSeen(); newFeedSeed(); feedOrder=null; feedRerank=true; renderWall();
-      try{ twBody.scrollTo({top:0}); }catch(e){}
-      loadLivePosts();
-    }
+    if(document.visibilityState==="visible" && testimonyScreen.classList.contains("open") && navigator.onLine) loadLivePosts();
   });
 
   // Blue mark = a verified account. Anyone can register; the TFG admin verifies the ones who
@@ -5811,8 +5711,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   const SEEN_KEY="OBGH_seen_posts";
   function seenSet(){ try{ return new Set(JSON.parse(localStorage.getItem(SEEN_KEY)||"[]")); }catch(e){ return new Set(); } }
   function markSeen(){ if(!feedOrder) return; try{ const sn=seenSet(); feedOrder.slice(0,15).forEach(id=>sn.add(id)); localStorage.setItem(SEEN_KEY,JSON.stringify(Array.from(sn).slice(-300))); }catch(e){} }
-  let prevFeedSig=null;
-  function newFeedSeed(){ if(feedOrder&&feedOrder.length) prevFeedSig=feedOrder.join(","); feedSeed=Math.floor(Math.random()*1e9); }
+  function newFeedSeed(){ feedSeed=Math.floor(Math.random()*1e9); }
   function seededRand(id){
     let h=(2166136261^feedSeed)>>>0; const t=String(id);
     for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619); }
@@ -5820,24 +5719,16 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     return ((h>>>0)%100000)/100000;
   }
   function rankScore(p,seen){
-    // No account is pinned on top: verified / followed bonuses are gone. Freshness and likes only nudge a little,
-    // the random lift (new on every refresh) decides most of the order, so every post can move anywhere.
     const ageH=Math.max(0,(Date.now()-(p.createdAt||0))/3600000);
-    const fresh=Math.pow(0.5,ageH/72);
-    const engage=Math.log1p((p.likes||0)+2*((p.comments||[]).length))*0.05;
-    const unseen=seen.has(p.id)?0:0.1;
-    return fresh*0.2+engage+unseen+seededRand(p.id)*1.5;
+    const fresh=Math.pow(0.5,ageH/24);
+    const engage=Math.log1p((p.likes||0)+2*((p.comments||[]).length))*0.12;
+    const verified=isVerifiedId(p.authorId)?0.3:0;
+    const followed=isFollowing(p.authorId)?0.25:0;
+    const unseen=seen.has(p.id)?0:0.4;
+    return fresh+engage+verified+followed+unseen+seededRand(p.id)*0.45;
   }
   function rankFeed(){
     const seen=seenSet();
-    for(let tries=0;;tries++){
-      rankFeedOnce(seen);
-      // a refresh must never give back the same order as before (when there is more than one post)
-      if(!(prevFeedSig && feedOrder.length>1 && feedOrder.join(",")===prevFeedSig) || tries>=8) break;
-      feedSeed=Math.floor(Math.random()*1e9);
-    }
-  }
-  function rankFeedOnce(seen){
     const pool=(db.posts||[]).map(p=>({p,s:rankScore(p,seen)})).sort((a,b)=>b.s-a.s);
     const out=[];
     while(pool.length){
@@ -6292,9 +6183,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     return `<div class="bc-chat-list">${rows.map(({id,b,last})=>`<button class="bc-chat-row" data-chat="${esc(id)}" type="button">${avatar(b)}<span class="bc-meta"><strong>${nameBadge(b.name,b)}${id==="me"?" (You)":""}</strong><span class="bc-chat-preview">${last&&last.mine?ticksHTML(last):""}${esc(last?(last.text||(last.type==="voice"?"🎙 Voice message":last.type==="call"?"📞 Voice call":"")):"Start a conversation")}</span></span>${last?`<span class="bc-chat-time">${chatTimeLabel(last.ts)}</span>`:""}</button>`).join("")}</div>`;
   }
   function renderWallMini(){
-    const WV=[["Revelation 12:11","And they overcame him by the blood of the Lamb, and by the word of their testimony."],["Psalm 66:16","Come and hear, all ye that fear God, and I will declare what he hath done for my soul."],["Psalm 107:2","Let the redeemed of the LORD say so, whom he hath redeemed from the hand of the enemy."],["Psalm 145:4","One generation shall praise thy works to another, and shall declare thy mighty acts."]];
-    const wv=WV[Math.floor(Date.now()/86400000)%WV.length];
-    return `<div class="bc-card"><strong>Come and hear what God has done</strong><p class="bc-meta" style="margin-top:calc(5 * var(--u));font-style:italic">“${wv[1]}”<br><span style="font-style:normal;font-weight:700">— ${wv[0]}</span></p><p class="bc-meta" style="margin-top:calc(8 * var(--u))">Share a testimony, encourage a brother or sister, and rejoice with those who rejoice. Your story may be the faith someone needs today.</p><button class="bc-btn primary" id="openWallMini" style="margin-top:calc(10 * var(--u))">Share &amp; Read Testimonies</button></div>`;
+    return `<div class="bc-card"><strong>Testimony Wall</strong><p class="bc-meta" style="margin-top:calc(5 * var(--u))">A channel-style feed for testimonies and spiritual encouragement.</p><button class="bc-btn primary" id="openWallMini" style="margin-top:calc(10 * var(--u))">Open Testimony Wall</button></div>`;
   }
 
   function meAvatarHTML(){ try{ const m=believer("me"); return avatar(m||{name:(db.account&&db.account.name)||"You"}); }catch(e){ return ""; } }
@@ -6355,7 +6244,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
           <div class="tw-body ${hasImage?"has-media":""}">
             ${hasImage?`<img class="tw-media" src="${esc(p.image)}" alt="Shared spiritual content" data-open-image="${esc(p.id)}">`:""}
             <div class="tw-content">
-              <div class="tw-text tw-clamp" data-open-text="${esc(p.id)}">${fmtText(p.text)}</div>
+              <div class="tw-text tw-clamp" data-open-text="${esc(p.id)}">${esc(p.text)}</div>
             </div>
           </div>
           ${tagsRowHTML(p)}
@@ -6384,7 +6273,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       <div class="bc-profile-about"><strong>About</strong><p>${esc(b.bio||"This believer has not added an introduction yet.")}</p></div>
       <div class="bc-profile-posts">
         <strong>Testimonies shared</strong>
-        ${posts.length?posts.map(p=>`<div class="bc-profile-post"><div class="bc-meta">${fmt(p.createdAt)}</div><div class="tw-text">${fmtText(p.text)}</div>${p.verse?`<div class="tw-verse">📖 ${esc(p.verse)}</div>`:""}</div>`).join(""):`<div class="bc-meta" style="margin-top:calc(6 * var(--u))">No testimonies posted yet.</div>`}
+        ${posts.length?posts.map(p=>`<div class="bc-profile-post"><div class="bc-meta">${fmt(p.createdAt)}</div><div class="tw-text">${esc(p.text)}</div>${p.verse?`<div class="tw-verse">📖 ${esc(p.verse)}</div>`:""}</div>`).join(""):`<div class="bc-meta" style="margin-top:calc(6 * var(--u))">No testimonies posted yet.</div>`}
       </div>
       <div class="bc-modal-actions">
         <button class="bc-cancel" id="mCancel">Close</button>
@@ -6579,7 +6468,6 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       <div class="cp-head"><h3>${editing?"Edit testimony":"Create testimony"}</h3><button class="cp-x" id="mCancel" type="button" aria-label="Close">&#10005;</button></div>
       <div class="cp-who"><span class="cp-av">${meAvatarHTML()}</span><div><strong>${esc(meName)}</strong><span class="cp-aud">Testimony Wall</span></div></div>
       <textarea id="pText" class="cp-text" rows="4" placeholder="What has God done for you, ${esc(meFirst)}?">${editing?esc(existingPost.text):""}</textarea>
-      <div class="cp-preview" id="pPreview" hidden></div>
       <div class="cp-panel" id="pVersePanel" ${editing&&existingPost.verse?"":"hidden"}><label class="cp-lbl">Scripture reference</label><input id="pVerse" class="cp-in" placeholder="For example Psalm 103:3" value="${editing?esc(existingPost.verse||""):""}"></div>
       <div class="cp-panel" id="pSongPanel" hidden>
         <div id="pSongPick"><label class="cp-lbl">Song reference</label><input id="pSongQ" class="cp-in" type="search" autocomplete="off" placeholder="Hymn number (or title)"><div id="pSongRes" class="cp-res"></div></div>
@@ -6747,28 +6635,12 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   function msgMetaHTML(m){
     return `<div class="bc-msg-meta ${m.mine?"mine":""}"><span class="bc-msg-time">${fmt(m.ts)}${m.edited?" • edited":""}</span>${ticksHTML(m)}</div>`;
   }
-  const pendingStatus={};
-  // Our temporary local id was replaced by the server id: fix the bubble in the screen and apply any tick that arrived early.
-  function adoptServerId(chatId,localMsg,row,fallbackStatus){
-    const oldId=localMsg.id; localMsg.id=row.id; save();
-    try{ chatBody.querySelectorAll(`[data-msg="${CSS.escape(String(oldId))}"]`).forEach(el=>el.setAttribute("data-msg",row.id)); }catch(e){}
-    const order={sent:1,delivered:2,read:3};
-    let best=row.read_at?"read":(row.delivered_at?"delivered":(fallbackStatus||"sent"));
-    const ps=pendingStatus[row.id]; if(ps && order[ps]>order[best]) best=ps;
-    delete pendingStatus[row.id];
-    if(order[best]>(order[localMsg.status]||0)){
-      localMsg.status=best; save();
-      const el=chatBody.querySelector(`[data-msg="${CSS.escape(String(row.id))}"] .bc-msg-meta`);
-      if(el){ const old=el.querySelector(".bc-ticks"); if(old) old.remove(); el.insertAdjacentHTML("beforeend",ticksHTML(localMsg)); }
-    }
-  }
   function statusOfRow(r){ return r.readAt?"read":(r.deliveredAt?"delivered":"sent"); }
   // Updates just the tick icon of one bubble (never re-renders, so an open edit box is safe).
   function setMsgStatus(chatId,msgId,status){
     const arr=(db.chats||{})[chatId]||[];
-    const m=arr.find(x=>x.id===msgId);
+    const m=arr.find(x=>x.id===msgId); if(!m) return;
     const order={sent:1,delivered:2,read:3};
-    if(!m){ if((order[pendingStatus[msgId]]||0)<(order[status]||0)) pendingStatus[msgId]=status; return; }
     if((order[m.status]||0)>=order[status]) return;   // ticks only ever move forward
     m.status=status; save();
     if(db.currentChat===chatId && chatScreen.classList.contains("open")){
@@ -6781,7 +6653,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     return `<span class="bc-msg-av">${avatar(who)}</span>`;
   }
   function wrapMsg(m,inner){
-    return `<div class="bc-msg-row ${m.mine?"mine":""}">${inner}</div>`;
+    return `<div class="bc-msg-row ${m.mine?"mine":""}">${m.mine?"":msgAvatarHTML(m)}${inner}${m.mine?msgAvatarHTML(m):""}</div>`;
   }
   function renderChatMessage(m){
     const mineAttr=`data-msg="${esc(m.id||"")}" data-msg-mine="${m.mine?"1":"0"}"`;
@@ -6790,7 +6662,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     if(m.id && editingMsgId===m.id){
       return wrapMsg(m,`<div class="bc-chat-bubble ${m.mine?"mine":""}" ${mineAttr}><div class="tw-edit-box"><textarea id="msg-edit-ta-${esc(m.id)}">${esc(m.text)}</textarea><div class="tw-reply-actions"><button class="tw-reply-cancel" data-cancel-msg-edit="${esc(m.id)}" type="button">Cancel</button><button class="bc-save" data-save-msg-edit="${esc(m.id)}" type="button">Save</button></div></div></div>`);
     }
-    return wrapMsg(m,`<div class="bc-chat-bubble ${m.mine?"mine":""}" ${mineAttr}>${fmtText(m.text)}${msgMetaHTML(m)}</div>`);
+    return wrapMsg(m,`<div class="bc-chat-bubble ${m.mine?"mine":""}" ${mineAttr}>${esc(m.text)}${msgMetaHTML(m)}</div>`);
   }
   function ensureMsgIds(arr){
     let changed=false;
@@ -6802,8 +6674,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   // signed-in local account).
   let chatUnsub=null;
   let chatPresenceUnsub=null;
-  let chatPollTimer=null;
-  function stopChatSync(){ if(chatPollTimer){ clearInterval(chatPollTimer); chatPollTimer=null; } if(chatUnsub){ try{chatUnsub();}catch(e){} chatUnsub=null; } if(chatPresenceUnsub){ chatPresenceUnsub(); chatPresenceUnsub=null; } }
+  function stopChatSync(){ if(chatUnsub){ try{chatUnsub();}catch(e){} chatUnsub=null; } if(chatPresenceUnsub){ chatPresenceUnsub(); chatPresenceUnsub=null; } }
   // Receipts: runs for the whole time the account is signed in, not just inside one chat.
   window.OBGH_DB.onInboxEvent(ev=>{
     const r=ev.row||{}, me=myProfileId(); if(!me) return;
@@ -6864,20 +6735,6 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       save();
       // Opening the chat = reading their messages (they turn blue on the sender's side).
       if(rows.some(r=>r.senderId===them && !r.readAt)) window.OBGH_DB.markRead(me,them);
-      // Safety net: every 3s re-check ticks and anything the live connection missed.
-      chatPollTimer=setInterval(async()=>{
-        if(db.currentChat!==id || !chatScreen.classList.contains("open") || !navigator.onLine) return;
-        try{
-          const fresh=await window.OBGH_DB.fetchMessages(me,them);
-          const arr2=db.chats[id]=db.chats[id]||[]; let added=false;
-          fresh.forEach(r=>{
-            if(r.senderId===me){ const st=statusOfRow(r); if(st!=="sent") setMsgStatus(id,r.id,st); }
-            else if(!arr2.some(m=>m.id===r.id)){ arr2.push({ id:r.id, text:r.text, type:r.kind==="text"?undefined:r.kind, audio:r.audio, duration:r.duration, ts:r.ts, mine:false }); added=true; }
-          });
-          if(fresh.some(r=>r.senderId===them && !r.readAt)) window.OBGH_DB.markRead(me,them);
-          if(added){ save(); const box=$("chatMessages"); if(box){ box.innerHTML=db.chats[id].map(renderChatMessage).join(""); box.scrollTop=box.scrollHeight; } }
-        }catch(e){}
-      },3000);
       chatUnsub=window.OBGH_DB.subscribeMessages(me,them,r=>{
         if(db.currentChat!==id)return;
         const arr=db.chats[id]=db.chats[id]||[];
@@ -6904,13 +6761,13 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     const input=$("chatInput");if(!input)return;const text=input.value.trim();if(!text)return;
     input.value="";updateComposeSendIcon();
     const id=db.currentChat;
-    const localMsg={id:uid("msg"),text,ts:now(),mine:true,status:isSelfChat(id)?"read":(isLiveChat(id)?"sent":undefined)};
+    const localMsg={id:uid("msg"),text,ts:now(),mine:true,status:isSelfChat(id)?"read":undefined};
     appendLocalMsg(id,localMsg);
     chatBody.querySelector("#chatMessages").innerHTML = db.chats[id].map(renderChatMessage).join("");
     const msgs=$("chatMessages");if(msgs)msgs.scrollTop=msgs.scrollHeight;
     if(isLiveChat(id)){
       window.OBGH_DB.sendMessage({ senderId:myProfileId(), recipientId:sbProfileId(id), text, kind:"text" }).then(row=>{
-        if(row) adoptServerId(id,localMsg,row,"sent");
+        if(row){ localMsg.id=row.id; save(); setMsgStatus(id,row.id,row.read_at?"read":(row.delivered_at?"delivered":"sent")); }
       }).catch(()=>{});
     }
   }
@@ -6981,7 +6838,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
         const reader=new FileReader();
         reader.onload=async()=>{
           const id=db.currentChat; if(!id){ restoreComposeBar(); return; }
-          const localMsg={id:uid("msg"),type:"voice",audio:reader.result,duration:dur,mine:true,ts:now(),status:isSelfChat(id)?"read":(isLiveChat(id)?"sent":undefined)};
+          const localMsg={id:uid("msg"),type:"voice",audio:reader.result,duration:dur,mine:true,ts:now(),status:isSelfChat(id)?"read":undefined};
           appendLocalMsg(id,localMsg);
           restoreComposeBar();
           if(chatScreen.classList.contains("open")){
@@ -6991,7 +6848,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
           if(isLiveChat(id)){
             const audioUrl = await window.OBGH_DB.uploadMedia(reader.result, "voice-notes");
             const row = await window.OBGH_DB.sendMessage({ senderId:myProfileId(), recipientId:sbProfileId(id), kind:"voice", audioUrl, duration:dur });
-            if(row){ localMsg.audio=audioUrl; adoptServerId(id,localMsg,row,"sent"); }
+            if(row){ localMsg.id=row.id; localMsg.audio=audioUrl; save(); setMsgStatus(id,row.id,row.read_at?"read":(row.delivered_at?"delivered":"sent")); }
           }
         };
         reader.readAsDataURL(blob);
@@ -8109,7 +7966,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     },
     bel:async function(){
       var res=await Promise.all([
-        rows(sbc().from("believers").select("id,name,phone,pastor,status,reg_ts").order("reg_ts",{ascending:false})),
+        rpc("admin_read",{p_key:adminKey,p_what:"believers"}),
         rpc("admin_believers_overview",{p_key:adminKey}),
         rows(sbc().from("connect_profiles").select("id,avatar_url,church,last_seen"))]);
       var pm={}; (res[1]||[]).forEach(function(p){ pm[p.believer_id]=p; });
@@ -8120,11 +7977,11 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       ["active","suspended","banned"].forEach(function(s){ setA(s,all.filter(function(x){ return x.status===s; })); });
     },
     restricted:async function(){
-      var d=await rows(sbc().from("restricted").select("id,name,phone,pastor,reason,ts").order("ts",{ascending:false}));
+      var d=(await rpc("admin_read",{p_key:adminKey,p_what:"restricted"}))||[];
       setA("restricted",d.map(function(r){ return {id:r.id,name:r.name||"Unknown",phone:r.phone||"-",pastor:r.pastor||"-",reason:r.reason||"-",at:fdate(r.ts)}; }));
     },
     deleted:async function(){
-      var d=await rows(sbc().from("account_deletions").select("id,username,name,phone,pastor,reason,restored,deleted_at").order("deleted_at",{ascending:false}));
+      var d=(await rpc("admin_read",{p_key:adminKey,p_what:"account_deletions"}))||[];
       setA("deleted",d.map(function(r){ return {id:r.id,username:r.username||"unknown",name:r.name||"-",phone:r.phone||"-",reason:r.reason||"self-deleted",at:fdate(r.deleted_at),restored:!!r.restored}; }));
     },
     totals:async function(){ D.totals=await rpc("admin_usage_totals",{p_key:adminKey}); },
@@ -8151,7 +8008,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
       setA("follows",[{id:1,t:"Follows",n:c[0]},{id:2,t:"Post likes",n:c[1]},{id:3,t:"Comment likes",n:c[2]}]);
     },
     reports:async function(){
-      var d=await rows(sbc().from("reports").select("id,kind,post_text,reported_by,from_user,reason,status,ts").order("ts",{ascending:false}));
+      var d=(await rpc("admin_read",{p_key:adminKey,p_what:"reports"}))||[];
       setA("reports",d.map(function(r){ return {id:r.id,kind:r.kind||"report",reason:r.reason||"-",by:r.reported_by||"-",against:r.from_user||"",about:r.post_text||"",status:r.status||"open",at:fdate(r.ts)}; }));
     },
     notes:async function(){
@@ -8224,8 +8081,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
           var dup=D.songs.filter(function(s){ return s.code===code&&s.num===num&&(!x||s.id!==x.id); })[0];
           if(dup) throw new Error("Number "+num+" already exists in "+v.lang);
           var row={lang_code:code,num:num,title:v.title.trim(),key:(v.key||"").trim()||null,english_title:(v.en||"").trim()||null,lyrics:v.lyrics,snippet:snippetOf(v.lyrics)};
-          if(x){ await rpc("admin_song_save",{p_key:adminKey,p_id:x.id,p_row:row}); return "Song saved"; }
-          await rpc("admin_song_save",{p_key:adminKey,p_id:null,p_row:row}); return "Song added"; }},
+          await rpc("admin_song_save",{p_key:adminKey,p_id:x?x.id:null,p_row:row}); return x?"Song saved":"Song added"; }},
       extra:function(){ return '<button class="ad-btn ghost" data-do="dl">Download hymns</button>'; },
       actions:function(x){ return [{l:"Edit song",edit:1},{l:"Delete song",c:"danger",ask:"Delete this hymn? This cannot be undone.",run:async function(x){ await rpc("admin_song_delete",{p_key:adminKey,p_id:x.id}); return "Song deleted"; }}]; }}]},
    {k:"updates",name:"Updates",title:"Updates",desc:"Post updates, read comments, reply",stats:function(){ var u=D.updates; return [["Updates",u.length],["Views",u.reduce(function(n,x){return n+x.views;},0)],["Likes",u.reduce(function(n,x){return n+x.likes;},0)],["Comments",D.ucom.length]]; },tabs:[
@@ -8236,9 +8092,9 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
         check:function(v){ if(!v.title.trim()) return "Write the title"; if(!v.text.trim()) return "Write the update"; return ""; },
         save:async function(v,x){
           var img=(v.image||"").trim()||null;
-          if(x){ await rpc("admin_update_save",{p_key:adminKey,p_id:x.id,p_num:null,p_title:v.title.trim(),p_text:v.text.trim(),p_image:img}); return "Update saved"; }
+          if(x){ await rpc("admin_update_save",{p_key:adminKey,p_id:x.id,p_num:x.num,p_title:v.title.trim(),p_text:v.text.trim(),p_image:img||null}); return "Update saved"; }
           var num=D.updates.reduce(function(n,u){ return Math.max(n,u.num||0); },0)+1;
-          var r={data:await rpc("admin_update_save",{p_key:adminKey,p_id:null,p_num:num,p_title:v.title.trim(),p_text:v.text.trim(),p_image:img})};
+          var r={data:await rpc("admin_update_save",{p_key:adminKey,p_id:null,p_num:num,p_title:v.title.trim(),p_text:v.text.trim(),p_image:img||null})};
           if(v.notify==="Yes"&&r.data){ try{ await rpc("admin_send_notification",{p_key:adminKey,p_type:"update",p_text:"New update: "+v.title.trim()+" ⟦u:"+r.data.id+"⟧",p_audience:"all",p_targets:null,p_label:"Everyone"}); }catch(e){ return "Update posted (notification failed)"; } return "Update posted and sent to the app"; }
           return "Update posted"; }},
       actions:function(x){ return [{l:"Edit",edit:1},{l:"Delete update",c:"danger",ask:"Delete this update with its comments, likes and views?",run:async function(x){ await rpc("admin_update_delete",{p_key:adminKey,p_id:x.id}); return "Update deleted"; }}]; }},
@@ -8576,19 +8432,6 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   document.addEventListener("obgh:db-changed",syncRow);
   var mo=$("moreScreen"); if(mo) new MutationObserver(syncRow).observe(mo,{attributes:true,attributeFilter:["class"]});
   syncRow();
-})();
-</script>
-<script>
-// Live preview under the testimony box: shows the styled text while you type (like WhatsApp), only when styles are used.
-(function(){
-  function upd(){
-    var ta=document.getElementById("pText"), box=document.getElementById("pPreview");
-    if(!ta||!box||!window.OBGH_fmtText) return;
-    var h=window.OBGH_fmtText(ta.value);
-    if(ta.value.trim() && /<(b|i|s|mark|code|span class="ft-)/.test(h)){ box.innerHTML=h; box.hidden=false; } else { box.hidden=true; box.innerHTML=""; }
-  }
-  document.addEventListener("input",function(e){ if(e.target&&e.target.id==="pText") upd(); });
-  document.addEventListener("focusin",function(e){ if(e.target&&e.target.id==="pText") upd(); });
 })();
 </script>
 </body>

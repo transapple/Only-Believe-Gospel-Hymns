@@ -4,7 +4,7 @@
    - Images and voice notes from Supabase storage are kept for offline use
    - Shows admin notifications (web push) even when the app is closed
    Bump VERSION whenever you want every phone to re-download everything. */
-const VERSION = 'v10';
+const VERSION = 'v11';
 const SHELL = 'obgh-shell-' + VERSION;
 const MEDIA = 'obgh-media-v1';
 const MEDIA_LIMIT = 400;
@@ -141,28 +141,54 @@ self.addEventListener('message', (e) => {
   }
 });
 
-// Admin notifications (web push). Shown even when the app is closed.
+// Push notifications (admin messages AND Testimony Wall activity). Shown even when the app is closed.
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; }
   catch (err) { d = { title: 'Only Believe Gospel Hymns', body: e.data ? e.data.text() : '' }; }
+  const data = d.data || {};
+  const tag = d.tag || data.tag || undefined;          // same tag = newer alert replaces the older one
   e.waitUntil(Promise.all([
     self.registration.showNotification(d.title || 'Only Believe Gospel Hymns', {
-      body: d.body || '',
+      body: d.body || 'Tap to open the app.',
       icon: './icon-192.png',
       badge: './badge-96.png',
-      data: d.data || {}
+      tag: tag,
+      renotify: !!tag,                                  // still buzz/ring when it replaces an older one
+      vibrate: [120, 60, 120],
+      timestamp: Date.now(),
+      data: data
     }),
     // Marks the app icon on the home screen while the app is closed (where supported)
     (self.navigator && self.navigator.setAppBadge) ? self.navigator.setAppBadge().catch(() => {}) : Promise.resolve()
   ]));
 });
 
-// Tapping a notification opens (or returns to) the app.
+// Tapping a notification opens the app AND takes the person to what it is about
+// (Testimony Wall, a private chat, an update, ...).
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
+  const data = e.notification.data || {};
+  const q = new URLSearchParams({ source: 'push' });
+  if (data.type) q.set('open', data.type);
+  if (data.updateId) q.set('u', data.updateId);
+  if (data.from) q.set('from', data.from);
+  e.waitUntil((async () => {
+    try { if (self.navigator && self.navigator.clearAppBadge) await self.navigator.clearAppBadge(); } catch (err) {}
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      if ('focus' in c) {
+        try { c.postMessage({ type: 'PUSH_OPEN', data: data }); } catch (err) {}
+        return c.focus();
+      }
+    }
+    if (self.clients.openWindow) return self.clients.openWindow('./?' + q.toString());
+  })());
+});
+
+// If the phone's push address changes, ask the app to register the new one straight away.
+self.addEventListener('pushsubscriptionchange', (e) => {
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
-    for (const c of list) { if ('focus' in c) return c.focus(); }
-    if (self.clients.openWindow) return self.clients.openWindow('./');
+    list.forEach((c) => { try { c.postMessage({ type: 'PUSH_RESUBSCRIBE' }); } catch (err) {} });
   }));
 });

@@ -9,7 +9,7 @@ const SHELL = 'obgh-shell-' + VERSION;
 const MEDIA = 'obgh-media-v1';
 const MEDIA_LIMIT = 400;
 const SUPABASE_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-const SHELL_URLS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './badge-96.png', SUPABASE_LIB];
+const SHELL_URLS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-192.png', './icon-maskable-512.png', './apple-touch-icon.png', './og-image.png', './badge-96.png', SUPABASE_LIB];
 
 async function precacheShell() {
   const cache = await caches.open(SHELL);

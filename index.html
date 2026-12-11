@@ -1095,7 +1095,18 @@
     <div class="hymns-list" id="hymnsList"></div>
   </div>
 
-  <div class="song-screen" id="songScreen" aria-hidden="true">
+  <style>
+/* coloured hymn header and tool bar */
+#songScreen{overflow:hidden}
+#songScreen #songHeader{background:#0F8B8D;color:#fff;border-bottom:3px solid #E8AC2E}
+#songScreen #songHeader :is(.song-num-title,.song-header-sub){color:#fff}
+#songScreen #songHeader .song-header-sub{opacity:.82}
+#songScreen #songHeader .song-header-en{color:#FFD56B}
+#songScreen #songHeader .song-fav-btn{background:#fff}
+#songScreen #songControlTabs{background:#DDF3F1;border-bottom:1px solid #B5DFDB}
+#songScreen #songControlTabs .ctrl-tab:not(.active):not(.on):not(.open){background:#fff;border-color:#8CCBC6;color:#0B5355}
+</style>
+<div class="song-screen" id="songScreen" aria-hidden="true">
     <div class="song-header" id="songHeader">
       <span class="song-head-spacer" aria-hidden="true"></span>
       <div class="song-header-title">
@@ -3779,13 +3790,33 @@ document.addEventListener("DOMContentLoaded", () => {
     songScreen.dataset.theme = currentTheme;
     syncWakeLock();
   }
+  let songSliding = false;
   function presentStep(dir){
-    if(songLocked || !activeSong || !songScreen.classList.contains("open")) return;
+    if(songSliding || songLocked || !activeSong || !songScreen.classList.contains("open")) return;
     const list = songListFor(activeSong);
     const i = list.findIndex(x => x.id === activeSong.id);
     const next = list[i + dir];
-    if(!next){ showToast(dir > 0 ? "Last hymn" : "First hymn"); return; }
-    openSong(next, next.langCode, { noPush: true, keepControls: true });
+    const els = [songLyricsWrap, songHeaderTitle.parentElement];
+    const still = !songLyricsWrap.animate || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const move = (frames, ms, easing) => els.map(el => el.animate(frames, { duration: ms, easing, fill: "forwards" }));
+    const at = (x, o) => ({ transform: `translateX(${x}%)`, opacity: o });
+    if(!next){
+      showToast(dir > 0 ? "Last hymn" : "First hymn");
+      if(!still) els.forEach(el => el.animate([at(0,1), at(-dir*7,1), at(0,1)], { duration: 260, easing: "ease-out" }));
+      return;
+    }
+    const load = () => openSong(next, next.langCode, { noPush: true, keepControls: true });
+    if(still){ load(); return; }
+    songSliding = true;
+    const out = move([at(0,1), at(-dir*100,0)], 170, "ease-in");
+    out[0].onfinish = () => {
+      try{ load(); }
+      finally{
+        out.forEach(x => x.cancel());
+        const into = move([at(dir*100,0), at(0,1)], 260, "cubic-bezier(.2,.8,.2,1)");
+        into[0].onfinish = () => { into.forEach(x => x.cancel()); songSliding = false; };
+      }
+    };
   }
 
   function openSong(song, langCode, opts){
@@ -4367,13 +4398,25 @@ document.addEventListener("DOMContentLoaded", () => {
      polls the same `reports` table and shows a live pop-up. ---- */
   function openReportProblem(){
     const bg = document.createElement("div");
-    bg.className = "app-popup-backdrop";
-    bg.innerHTML = `<div class="app-popup" role="alertdialog" aria-modal="true">
-      <h3>Report a Problem</h3>
-      <div class="app-popup-msg">Tell us what went wrong. This goes straight to the team.</div>
-      <textarea id="reportText" style="width:100%;min-height:calc(70 * var(--u));border-radius:calc(10 * var(--u));border:calc(1 * var(--u)) solid var(--line);padding:calc(8 * var(--u));font-size:calc(calc(13 * var(--u)) / var(--fs));font-family:inherit;background:var(--paper);color:var(--ink);margin-bottom:calc(10 * var(--u));"></textarea>
+    bg.className = "app-popup-backdrop rp-bg";
+    bg.innerHTML = `<div class="app-popup rp" role="dialog" aria-modal="true" aria-labelledby="rpTitle">
+      <div class="rp-head">
+        <div class="rp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4"/><path d="M4 4h13l-2.5 4.5L17 13H4"/></svg></div>
+        <h3 id="rpTitle">Report a Problem</h3>
+      </div>
+      <p class="rp-sub">Tell us what went wrong. Your message goes straight to our team and helps us fix it quickly.</p>
+      <span class="rp-label">What is it about?</span>
+      <div class="rp-chips" id="rpChips" role="group" aria-label="Problem type">
+        <button type="button" class="rp-chip" aria-pressed="true" data-k="App problem">App problem</button>
+        <button type="button" class="rp-chip" aria-pressed="false" data-k="Hymn or lyrics">Hymn or lyrics</button>
+        <button type="button" class="rp-chip" aria-pressed="false" data-k="Account">Account</button>
+        <button type="button" class="rp-chip" aria-pressed="false" data-k="Other">Other</button>
+      </div>
+      <label class="rp-label" for="reportText">Describe the problem</label>
+      <textarea id="reportText" class="rp-field" maxlength="1000" placeholder="What happened? Which page were you on?"></textarea>
+      <div class="rp-meta"><span>The more detail, the better.</span><span id="rpCount">0 / 1000</span></div>
       <div class="app-popup-actions">
-        <button class="nb-btn nb-primary" id="sendReportBtn">Send</button>
+        <button class="nb-btn nb-primary" id="sendReportBtn">Send Report</button>
         <button class="nb-btn" id="cancelReportBtn">Cancel</button>
       </div>
     </div>`;
@@ -4389,18 +4432,23 @@ document.addEventListener("DOMContentLoaded", () => {
     window.addEventListener("popstate", onPop);
     const closeReportPopup = () => { bg.remove(); window.removeEventListener("popstate", onPop); };
     document.getElementById("cancelReportBtn").onclick = closeReportPopup;
+    let rpKind = "App problem";
+    const rpChips = bg.querySelectorAll(".rp-chip");
+    rpChips.forEach(c => c.onclick = () => { rpKind = c.dataset.k; rpChips.forEach(x => x.setAttribute("aria-pressed", x === c ? "true" : "false")); });
+    const rpField = document.getElementById("reportText"), rpCount = document.getElementById("rpCount");
+    rpField.addEventListener("input", () => { rpCount.textContent = rpField.value.length + " / 1000"; });
     document.getElementById("sendReportBtn").onclick = async () => {
       const text = document.getElementById("reportText").value.trim();
       if(!text){ showToast("Please describe the problem first"); return; }
       if(!navigator.onLine){ showToast("You're offline — reconnect to send this report."); return; }
       const btn = document.getElementById("sendReportBtn"); btn.disabled = true; btn.textContent = "Sending…";
       let ok = false;
-      try{ ok = await window.OBGH_DB.submitReport({ kind:"complaint", postText:text, fromUser:"app user" }); }catch(e){ ok = false; }
+      try{ ok = await window.OBGH_DB.submitReport({ kind:"complaint", postText:"[" + rpKind + "] " + text, fromUser:"app user" }); }catch(e){ ok = false; }
       if(ok){
         closeReportPopup();
         showToast("Thank you — your report was sent");
       }else{
-        btn.disabled = false; btn.textContent = "Send";
+        btn.disabled = false; btn.textContent = "Send Report";
         showToast("Could not send your report — please try again.");
       }
     };
@@ -5181,6 +5229,24 @@ body[data-app-theme="dark"] .tw-verse{color:var(--ink);}
 .app-popup-msg{font-size:calc(calc(12.5 * var(--u)) / var(--fs));color:var(--ink-soft);margin:0 0 calc(14 * var(--u));line-height:1.45}
 .app-popup-actions{display:flex;flex-direction:column;gap:calc(8 * var(--u))}
 .app-popup-actions .nb-btn{width:100%;padding:calc(9 * var(--u)) calc(12 * var(--u));font-size:calc(calc(13 * var(--u)) / var(--fs))}
+/* ---- Report a Problem: larger, professional dialog (scoped; other popups unchanged) ---- */
+.app-popup-backdrop.rp-bg{padding:calc(14 * var(--u));overflow-y:auto;-webkit-overflow-scrolling:touch}
+.app-popup.rp{max-width:calc(344 * var(--u));padding:calc(22 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u));border-radius:calc(22 * var(--u));text-align:left;margin:auto;box-shadow:0 calc(18 * var(--u)) calc(48 * var(--u)) rgba(20,25,60,0.32)}
+.rp-head{display:flex;align-items:center;gap:calc(12 * var(--u));margin-bottom:calc(10 * var(--u))}
+.rp-ico{flex:0 0 auto;width:calc(44 * var(--u));height:calc(44 * var(--u));border-radius:calc(14 * var(--u));background:var(--gold-soft);color:var(--blue);display:flex;align-items:center;justify-content:center}
+.rp-ico svg{width:calc(24 * var(--u));height:calc(24 * var(--u))}
+.app-popup.rp h3{margin:0;font-size:calc(calc(19 * var(--u)) / var(--fs));font-weight:800;line-height:1.2}
+.rp-sub{font-size:calc(calc(13.5 * var(--u)) / var(--fs));color:var(--ink-soft);line-height:1.5;margin:0 0 calc(16 * var(--u))}
+.rp-label{display:block;font-size:calc(calc(11.5 * var(--u)) / var(--fs));font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft);margin:0 0 calc(8 * var(--u))}
+.rp-chips{display:flex;flex-wrap:wrap;gap:calc(8 * var(--u));margin-bottom:calc(16 * var(--u))}
+.rp-chip{border:calc(1.5 * var(--u)) solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;padding:calc(8 * var(--u)) calc(14 * var(--u));font-size:calc(calc(13 * var(--u)) / var(--fs));font-weight:700;font-family:inherit;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.rp-chip[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.rp-field{width:100%;box-sizing:border-box;min-height:calc(150 * var(--u));resize:vertical;border-radius:calc(14 * var(--u));border:calc(1.5 * var(--u)) solid var(--line);padding:calc(14 * var(--u));font-size:calc(calc(15 * var(--u)) / var(--fs));line-height:1.5;font-family:inherit;background:var(--paper);color:var(--ink);outline:none;transition:border-color .15s,box-shadow .15s}
+.rp-field:focus{border-color:var(--blue);box-shadow:0 0 0 calc(3 * var(--u)) rgba(30,63,174,0.14);background:var(--card)}
+.rp-meta{display:flex;justify-content:space-between;gap:calc(10 * var(--u));margin:calc(8 * var(--u)) 0 calc(18 * var(--u));font-size:calc(calc(12 * var(--u)) / var(--fs));color:var(--ink-soft)}
+.app-popup.rp .app-popup-actions{gap:calc(10 * var(--u))}
+.app-popup.rp .app-popup-actions .nb-btn{padding:calc(15 * var(--u)) calc(14 * var(--u));border-radius:calc(14 * var(--u));font-size:calc(calc(15.5 * var(--u)) / var(--fs))}
+.app-popup.rp .nb-btn:disabled{opacity:.65;cursor:default}
 .tw-rule{background:var(--card);border:calc(1 * var(--u)) dashed var(--line);border-radius:calc(14 * var(--u));padding:calc(11 * var(--u)) calc(12 * var(--u));font-size:calc(calc(11.5 * var(--u)) / var(--fs));line-height:1.5;color:var(--ink-soft);margin-bottom:calc(10 * var(--u))}
 .bc-fab{position:absolute;right:calc(15 * var(--u));bottom:calc(18 * var(--u));border:0;border-radius:calc(999 * var(--u));background:var(--blue);color:#fff;padding:calc(13 * var(--u)) calc(17 * var(--u));font:850 calc(calc(13 * var(--u)) / var(--fs)) inherit;box-shadow:0 calc(10 * var(--u)) calc(22 * var(--u)) color-mix(in srgb, var(--blue) 30%, transparent);z-index:2}
 .au-screen{z-index:11500}
@@ -5310,11 +5376,60 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
 </style>
 
 <!-- Believers Connect / Testimony Wall -->
+<style>
+/* WhatsApp-style chat */
+#chatScreen .bc-body.bc-chat-window{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;background:#efe7de url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27190%27%20height%3D%27190%27%20fill%3D%27none%27%20stroke%3D%27%23d9cdbf%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2014v22M5%2021h14M52%2012c8-4%2014%200%2014%200s6-4%2014%200v18c-8-4-14%200-14%200s-6-4-14%200zM66%2012v18M110%2034c-14-9-14-20-6-21%203%200%205%202%206%204%201-2%203-4%206-4%208%201%208%2012-6%2021zM148%2036V12l16-4v23M148%2036a5%204%200%201%201-1-1M164%2031a5%204%200%201%201-1-1M10%2072c10%200%2014-6%2018-14%202%208%208%2010%2016%208-4%204-6%206-7%2012-4%2012-20%2010-27-6zM78%2058l4%2010%2011%201-8%207%203%2011-10-6-10%206%203-11-8-7%2011-1zM122%2066h22v12a11%2011%200%200%201-22%200zM144%2069c8%200%208%2010-1%2010M128%2060c-3-4%203-5%200-9M137%2060c-3-4%203-5%200-9M20%20108a10%2010%200%201%200%20.1%200M20%20100v-6M20%20136v-6M2%20118h6M32%20118h6M60%20134v-14l16-12%2016%2012v14zM71%20134v-9h10v9M76%20108V96M71%20101h10M112%20126c0-10%2014-12%2018-4%2012-3%2016%2014%203%2014h-18c-8%200-10-9-3-10zM164%20104c-9%209-9%2018%200%2020%209-2%209-11%200-20zM164%20124v14M14%20156h26v20H25l-8%207v-7h-3zM20%20163h14M20%20169h9M66%20176c8-22%2020-22%2028-22-1%2014-8%2024-28%2022zM64%20182l20-20M122%20156l30%2010-14%205-5%2014zM172%20154a8%208%200%201%200%208%2014%2011%2011%200%200%201-8-14z%27/%3E%3C/svg%3E")}
+#chatScreen .bc-messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:8px 10px}
+#chatScreen .bc-msg-row{margin:2px 0;justify-content:flex-start}
+#chatScreen .bc-msg-row.mine{justify-content:flex-end}
+#chatScreen .bc-msg-row:not(.mine)+.bc-msg-row.mine,#chatScreen .bc-msg-row.mine+.bc-msg-row:not(.mine){margin-top:10px}
+#chatScreen .bc-msg-row .bc-chat-bubble{position:relative;max-width:82%;padding:6px 9px 4px;border:0;border-radius:10px;background:#fff;color:#111b21;box-shadow:0 1px 1px rgba(11,20,26,.13);overflow-wrap:anywhere}
+#chatScreen .bc-msg-row .bc-chat-bubble.mine{background:#d9fdd3}
+#chatScreen .bc-day+.bc-msg-row .bc-chat-bubble,#chatScreen .bc-msg-row:not(.mine)+.bc-msg-row.mine .bc-chat-bubble{border-top-right-radius:10px}
+#chatScreen .bc-day+.bc-msg-row:not(.mine) .bc-chat-bubble,#chatScreen .bc-msg-row.mine+.bc-msg-row:not(.mine) .bc-chat-bubble{border-top-left-radius:0}
+#chatScreen .bc-day+.bc-msg-row.mine .bc-chat-bubble,#chatScreen .bc-msg-row:not(.mine)+.bc-msg-row.mine .bc-chat-bubble{border-top-right-radius:0}
+#chatScreen .bc-msg-meta{justify-content:flex-end;margin:1px 0 0 18px}
+#chatScreen .bc-ticks.read{color:#53bdeb}
+#chatScreen .bc-day{width:max-content;margin:10px auto;padding:4px 12px;border-radius:8px;background:#fff;color:#54656f;font-size:12px;box-shadow:0 1px 1px rgba(11,20,26,.13)}
+#chatScreen #chatCompose{flex:none;position:static;background:transparent;border:0;margin:0;gap:6px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+#chatScreen #chatCompose input{min-width:0;height:46px;border:0;border-radius:24px;padding:0 18px;background:#fff;color:#111b21;font-size:16px;box-shadow:0 1px 1px rgba(11,20,26,.13)}
+#chatScreen #chatCompose #chatSend{flex:none;width:46px;height:46px;background:#00a884}
+body[data-app-theme="dark"] #chatScreen .bc-body.bc-chat-window{background:#0b141a url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27190%27%20height%3D%27190%27%20fill%3D%27none%27%20stroke%3D%27%231b2a33%27%20stroke-width%3D%271.6%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%2014v22M5%2021h14M52%2012c8-4%2014%200%2014%200s6-4%2014%200v18c-8-4-14%200-14%200s-6-4-14%200zM66%2012v18M110%2034c-14-9-14-20-6-21%203%200%205%202%206%204%201-2%203-4%206-4%208%201%208%2012-6%2021zM148%2036V12l16-4v23M148%2036a5%204%200%201%201-1-1M164%2031a5%204%200%201%201-1-1M10%2072c10%200%2014-6%2018-14%202%208%208%2010%2016%208-4%204-6%206-7%2012-4%2012-20%2010-27-6zM78%2058l4%2010%2011%201-8%207%203%2011-10-6-10%206%203-11-8-7%2011-1zM122%2066h22v12a11%2011%200%200%201-22%200zM144%2069c8%200%208%2010-1%2010M128%2060c-3-4%203-5%200-9M137%2060c-3-4%203-5%200-9M20%20108a10%2010%200%201%200%20.1%200M20%20100v-6M20%20136v-6M2%20118h6M32%20118h6M60%20134v-14l16-12%2016%2012v14zM71%20134v-9h10v9M76%20108V96M71%20101h10M112%20126c0-10%2014-12%2018-4%2012-3%2016%2014%203%2014h-18c-8%200-10-9-3-10zM164%20104c-9%209-9%2018%200%2020%209-2%209-11%200-20zM164%20124v14M14%20156h26v20H25l-8%207v-7h-3zM20%20163h14M20%20169h9M66%20176c8-22%2020-22%2028-22-1%2014-8%2024-28%2022zM64%20182l20-20M122%20156l30%2010-14%205-5%2014zM172%20154a8%208%200%201%200%208%2014%2011%2011%200%200%201-8-14z%27/%3E%3C/svg%3E")}
+body[data-app-theme="dark"] #chatScreen .bc-msg-row .bc-chat-bubble,body[data-app-theme="dark"] #chatScreen .bc-day,body[data-app-theme="dark"] #chatScreen #chatCompose input{background:#202c33;color:#e9edef}
+body[data-app-theme="dark"] #chatScreen .bc-msg-row .bc-chat-bubble.mine{background:#005c4b}
+</style>
+<style>
+#bcAccountBtn{padding:0;overflow:hidden;width:44px;height:44px}
+#bcAccountBtn .bc-avatar,.as-av .bc-avatar{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+#bcTrashBtn{display:none}
+.bc-modal-bg.as-sheet{align-items:flex-end!important;padding:0}
+.as-sheet .bc-modal{width:100%;max-width:480px;max-height:90vh;border-radius:28px 28px 0 0!important;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px));animation:asUp .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes asUp{from{transform:translateY(100%)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.as-sheet .bc-modal{animation:none}}
+.as-grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.as-head{display:flex;align-items:center;gap:14px;padding:0 4px 18px}
+.as-av{width:60px;height:60px;flex:none;border-radius:50%;overflow:hidden}
+.as-who{flex:1;min-width:0}
+.as-name{font-size:18px;font-weight:800;color:var(--ink)}
+.as-name .vbadge{width:.9em;height:.9em;vertical-align:-.12em}
+.as-user{font-size:14px;color:var(--ink-soft);margin-top:2px}
+.as-x{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:var(--paper);color:var(--ink-soft);font-size:14px}
+.as-group{background:var(--paper);border-radius:18px;overflow:hidden;margin-top:12px}
+.as-row{display:flex;align-items:center;gap:16px;width:100%;min-height:64px;padding:10px 16px;border:0;background:transparent;color:var(--ink);text-align:left;font:600 16px inherit;font-family:inherit}
+.as-row+.as-row{border-top:1px solid var(--line)}
+.as-row:active{background:rgba(120,130,170,.14)}
+.as-row svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.as-ic{width:24px;height:24px;color:var(--blue)}
+.as-chev{width:18px;height:18px;color:var(--ink-soft)}
+.as-lbl{flex:1}
+.as-lbl small{display:block;font-size:12.5px;font-weight:400;color:var(--ink-soft);margin-top:2px}
+.as-row.danger,.as-row.danger .as-ic{color:#d13438}
+</style>
 <section class="bc-screen" id="believersScreen" aria-hidden="true">
   <header class="bc-header">
     <button class="bc-back" id="bcBack" type="button">‹</button>
     <div class="bc-head-main"><div class="bc-title">Believers Connect</div><div class="bc-sub">Find believers • Chat • Grow together</div></div>
-    <button class="bc-iconbtn" id="bcAccountBtn" type="button">♙</button>
+    <button class="bc-iconbtn" id="bcAccountBtn" type="button" aria-label="Your account"></button>
   </header>
   <div class="bc-body" id="bcBody"></div>
 </section>
@@ -6233,6 +6348,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     return `<div class="bc-fc">${col("followers","Followers")}${col("following","Following")}</div>`;
   }
   function renderBelievers(){
+    $("bcAccountBtn").innerHTML=avatar(db.account||{name:"?"});
     const q=(window._bcQuery||"").toLowerCase().trim();
     let list=(db.believers||[]).filter(b=>!q || [b.name,b.username,b.church,b.pastor,b.bio].join(" ").toLowerCase().includes(q));
     list=list.slice().sort((x,y)=>(y.verified?1:0)-(x.verified?1:0));
@@ -6490,42 +6606,13 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   function openAccountSettings(){
     if(!accountRequired("settings"))return;
     const a=db.account;
-    modal.innerHTML=`<style>
-      .as-wrap{margin:calc(-4 * var(--u)) calc(-4 * var(--u)) 0}
-      .as-head{display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(4 * var(--u)) 0 calc(16 * var(--u))}
-      .as-head .as-av{width:calc(72 * var(--u));height:calc(72 * var(--u));border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center}
-      .as-head .as-av>*{width:100%;height:100%}.as-av .bc-avatar{font-size:calc(calc(26 * var(--u)) / var(--fs))}
-      .as-name{margin:calc(10 * var(--u)) 0 calc(2 * var(--u));font:800 calc(calc(17 * var(--u)) / var(--fs)) inherit;color:var(--ink,#111)}
-      .as-user{font:600 calc(calc(13 * var(--u)) / var(--fs)) inherit;color:var(--ink-soft,#667)}
-      .as-title{font:700 calc(calc(11 * var(--u)) / var(--fs)) inherit;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft,#667);margin:calc(14 * var(--u)) calc(6 * var(--u)) calc(6 * var(--u))}
-      .as-group{background:var(--paper,#f2f4fb);border-radius:calc(14 * var(--u));overflow:hidden}
-      .as-row{display:flex;align-items:center;gap:calc(12 * var(--u));width:100%;border:0;background:transparent;padding:calc(13 * var(--u)) calc(14 * var(--u));text-align:left;font:700 calc(calc(15 * var(--u)) / var(--fs)) inherit;color:var(--ink,#111);cursor:pointer;-webkit-tap-highlight-color:transparent}
-      .as-row+.as-row{border-top:calc(1 * var(--u)) solid var(--line,rgba(0,0,0,.08))}
-      .as-row:active{background:rgba(30,63,174,.08)}
-      .as-ic{width:calc(32 * var(--u));height:calc(32 * var(--u));border-radius:calc(9 * var(--u));background:var(--blue,#1E3FAE);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-      .as-ic svg{width:calc(18 * var(--u));height:calc(18 * var(--u))}
-      .as-lbl{flex:1}
-      .as-chev{width:calc(18 * var(--u));height:calc(18 * var(--u));color:var(--ink-soft,#99a);flex-shrink:0}
-      .as-row.danger{color:#D13438}
-      .as-row.danger .as-ic{background:#D13438}
-    
-</style>
-    <div class="as-wrap">
-      <div class="as-head"><div class="as-av">${avatar(a)}</div><div class="as-name">${nameBadge(a.name,a)}</div><div class="as-user">@${esc(a.username)}</div></div>
-      <div class="as-title">Account</div>
-      <div class="as-group">
-        <button class="as-row" id="asEdit" type="button"><span class="as-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4 12.5-12.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="as-lbl">Edit profile</span><svg class="as-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button class="as-row" id="asPass" type="button"><span class="as-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="as-lbl">Change password</span><svg class="as-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <div class="as-title">Session</div>
-      <div class="as-group">
-        <button class="as-row" id="asLogout" type="button"><span class="as-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="as-lbl">Log out</span><svg class="as-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-      <div class="as-title">Danger zone</div>
-      <div class="as-group">
-        <button class="as-row danger" id="asDelete" type="button"><span class="as-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="as-lbl">Delete account</span><svg class="as-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-    </div>`;
+    modalBg.classList.add("as-sheet");
+    modal.innerHTML=`
+    <div class="as-grab"></div>
+    <div class="as-head"><div class="as-av">${avatar(a)}</div><div class="as-who"><div class="as-name">${nameBadge(a.name,a)}</div><div class="as-user">@${esc(a.username)}</div></div><button class="as-x" id="asClose" type="button" aria-label="Close">✕</button></div>
+    <div class="as-group"><button class="as-row" id="asEdit" type="button"><svg class="as-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg><span class="as-lbl">Edit profile<small>Photo, name, church and bio</small></span><svg class="as-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button class="as-row" id="asPass" type="button"><svg class="as-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 018 0v4"/></svg><span class="as-lbl">Change password<small>Keep your account secure</small></span><svg class="as-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div class="as-group"><button class="as-row" id="asLogout" type="button"><svg class="as-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg><span class="as-lbl">Log out<small>Sign out on this device</small></span><svg class="as-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button><button class="as-row danger" id="asDelete" type="button"><svg class="as-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span class="as-lbl">Delete account<small>Permanently remove your profile</small></span><svg class="as-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button></div>`;
+    $("asClose").onclick=()=>closeModal();
     modalBg.classList.add("open");
     history.pushState({ obghScreen: "modal" }, "", location.href);
     $("asEdit").onclick=()=>{closeModal();openAccount(db.account)};
@@ -6719,7 +6806,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     return `<span class="bc-ticks ${m.status}" title="${label}" aria-label="${label}"><svg width="${w}" height="12" viewBox="0 0 ${w} 12">${paths}</svg></span>`;
   }
   function msgMetaHTML(m){
-    return `<div class="bc-msg-meta ${m.mine?"mine":""}"><span class="bc-msg-time">${fmt(m.ts)}${m.edited?" • edited":""}</span>${ticksHTML(m)}</div>`;
+    return `<div class="bc-msg-meta ${m.mine?"mine":""}"><span class="bc-msg-time">${new Date(m.ts).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"})}${m.edited?" • edited":""}</span>${ticksHTML(m)}</div>`;
   }
   function statusOfRow(r){ return r.readAt?"read":(r.deliveredAt?"delivered":"sent"); }
   // Updates just the tick icon of one bubble (never re-renders, so an open edit box is safe).
@@ -6739,9 +6826,19 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
     return `<span class="bc-msg-av">${avatar(who)}</span>`;
   }
   function wrapMsg(m,inner){
-    return `<div class="bc-msg-row ${m.mine?"mine":""}">${m.mine?"":msgAvatarHTML(m)}${inner}${m.mine?msgAvatarHTML(m):""}</div>`;
+    return `<div class="bc-msg-row ${m.mine?"mine":""}">${inner}</div>`;
   }
-  function renderChatMessage(m){
+  function chatDayChip(ts){
+    const d=new Date(ts), t=new Date(), y=new Date(); y.setDate(t.getDate()-1);
+    const label = d.toDateString()===t.toDateString() ? "Today" : d.toDateString()===y.toDateString() ? "Yesterday"
+      : d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+    return `<div class="bc-day">${label}</div>`;
+  }
+  function renderChatMessage(m,i,list){
+    const newDay = list && (i===0 || new Date(list[i-1].ts).toDateString()!==new Date(m.ts).toDateString());
+    return (newDay?chatDayChip(m.ts):"") + renderChatBubble(m);
+  }
+  function renderChatBubble(m){
     const mineAttr=`data-msg="${esc(m.id||"")}" data-msg-mine="${m.mine?"1":"0"}"`;
     if(m.type==="call")return `<div class="bc-call-log" ${mineAttr}>📞 Voice call • ${callDuration(m.duration||0)}</div>`;
     if(m.type==="voice")return wrapMsg(m,`<div class="bc-chat-bubble ${m.mine?"mine":""}" ${mineAttr}><audio controls src="${esc(m.audio)}" style="max-width:100%;display:block"></audio>${msgMetaHTML(m)}</div>`);
@@ -7460,7 +7557,7 @@ body[data-app-theme="dark"] .bc-fab{box-shadow:0 0 calc(16 * var(--u)) color-mix
   twBody.addEventListener("mouseleave",postPressCancel,true);
   twBody.addEventListener("contextmenu",e=>{if(e.target.closest("[data-post]"))e.preventDefault()});
 
-  function closeModal(){modalBg.classList.remove("open");modal.innerHTML="";currentCommentsPostId=null;closeCommentActionSheet()}
+  function closeModal(){modalBg.classList.remove("open","as-sheet");modal.innerHTML="";currentCommentsPostId=null;closeCommentActionSheet()}
   modalBg.addEventListener("click",e=>{if(e.target===modalBg)closeModal()});
   $("bcBack").onclick=()=>{closeScreens()};
   $("chatBack").onclick=()=>{stopChatSync();openScreen(believerScreen);renderBelievers()};
